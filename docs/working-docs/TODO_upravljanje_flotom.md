@@ -29,8 +29,7 @@ Sve rute su samo za admina: `Depends(provjeri_ulogu("admin"))` iz `repositories/
 | `PUT /api/models/{id}/equipment` | cijeli novi popis opreme modela: `[{id_opreme ili naziv}]` | Antonija |
 | `POST /api/boats/{id}/photos` | upload jedne ili više fotografija | Tonko |
 | `DELETE /api/boats/{id}/photos?url_foto=…` | brisanje iz baze i bucketa; `400` za zadnju fotografiju | Tonko |
-| `PUT /api/boats/{id}/photos/order` | popis `url_foto` novim redoslijedom | Tonko |
-| `POST /api/reservations/cancellation-email` | tijelo `{rezervacije: [id, …]}`; ponovno šalje obavijest o otkazu, samo za rezervacije sa statusom „otkazana”; vraća neposlane | Tonko |
+| `POST /api/reservations/cancellation-email` | tijelo `{rezervacije: [id, …], razlog: "Kvar motora"}`; razlog je obavezan string; ponovno šalje obavijest o otkazu, samo za rezervacije sa statusom „otkazana”; vraća neposlane | Tonko |
 
 **Napomena za nedostupnost i status:** bez `potvrdjene_rezervacije`, ili ako se taj popis ne poklapa s trenutno pogođenim rezervacijama, ruta vraća `409` i `{rezervacije: [{id_rezervacije, ime, prezime, email, telefon, datum_preuzimanja, datum_povratka, status}]}`, a ništa ne sprema. S ispravnim popisom sve radi u jednoj transakciji i vraća `{otkazano: N, neposlano: [{id_rezervacije, ime, prezime, email, telefon}]}`. Preklapanje s drugim razdobljem nedostupnosti vraća `400`.
 
@@ -58,11 +57,11 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 
 ## Backend i devops — Tonko Buncuga
 
-- [ ] **Ključevi**: pružatelj e-pošte (npr. Resend ili Gmail SMTP) i servisni ključ za Supabase Storage u `backend/.env.example` (bez vrijednosti) i u postavke na Vercelu. *(Radi se prvo; o tome ovise e-pošta i fotografije.)*
-- [ ] **Modul za e-poštu**, npr. `backend/email_service.py`: funkcija za slanje obavijesti o otkazu više klijenata odjednom (skupno slanje, ako ga pružatelj nudi), koja vraća kome slanje nije uspjelo. Isti modul kasnije koriste UC-003 i F-4.2.
-- [ ] `POST /api/reservations/cancellation-email`.
-- [ ] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload, brisanje i redoslijed. Tablica ima `unique (id_brod, redoslijed)`, pa se kod promjene redoslijeda prvo postave privremene vrijednosti (npr. negativne), a tek onda konačne.
-- [ ] `pytest` testovi za nove rute: `401`/`403` bez prijave ili za neadmina, `409` za pogođene rezervacije, O-13, zadnja fotografija.
+- [x] **Ključevi**: pružatelj e-pošte (Gmail SMTP izabran) i servisni ključ za Supabase Storage u `backend/.env.example` (bez vrijednosti) i u postavke na Vercelu.
+- [x] **Modul za e-poštu**, `backend/email_service.py`: funkcija za slanje obavijesti o otkazu više klijenata odjednom preko jedne SMTP veze, koja vraća kome slanje nije uspjelo. Isti modul kasnije koriste UC-003 i F-4.2.
+- [x] `POST /api/reservations/cancellation-email`.
+- [x] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload, brisanje i redoslijed. Tablica ima `unique (id_brod, redoslijed)`, pa se kod promjene redoslijeda prvo postave privremene vrijednosti (npr. negativne), a tek onda konačne.
+- [ ] `pytest` testovi za nove rute: `401`/`403` bez prijave ili za neadmina, `409` za pogođene rezervacije, O-13, zadnja fotografija. Kasnije ce biti implemetirano.
 
 ## Frontend — Luka Martinić
 
