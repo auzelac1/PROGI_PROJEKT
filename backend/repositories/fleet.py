@@ -1,10 +1,5 @@
 from db import get_connection
 
-def get_active_boats():
-    with get_connection() as conn:
-        active_boats = conn.execute("select * from brod where aktivan = true").fetchall()
-    return active_boats
-
 #osnovni podaci o brodu + oprema + dodatne usluge (s cijenom) + podaci o luci + fotografije
 def get_boat_info(id_boat): 
     with get_connection() as conn:

@@ -8,7 +8,6 @@ from fastapi.responses import RedirectResponse
 from repositories.users import (
     dohvati_trenutnog_korisnika,
     get_or_create_google_user,
-    provjeri_ulogu,
     stvori_token,
 )
 
@@ -93,8 +92,3 @@ def moj_profil(trenutni_korisnik=Depends(dohvati_trenutnog_korisnika)):
 @router.get("/api/me")
 def moj_profil_api(trenutni_korisnik=Depends(dohvati_trenutnog_korisnika)):
     return _profil(trenutni_korisnik)
-
-
-@router.get("/auth/admin-samo", dependencies=[Depends(provjeri_ulogu("ADMIN"))])
-def admin_samo_ruta():
-    return {"poruka": "Dobrodošli u administrativni dio sustava!"}

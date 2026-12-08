@@ -14,7 +14,6 @@ const categoryImageNames = {
   jedrilica: 'jedrilica',
   'motorni brod': 'motorni-brod',
   katamaran: 'katamaran',
-  gumenjak: 'gumenjak',
   ostalo: 'ostalo',
 };
 
