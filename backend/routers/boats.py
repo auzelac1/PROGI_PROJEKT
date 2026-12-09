@@ -1,8 +1,44 @@
 from datetime import date, timedelta
 
-from fastapi import APIRouter, HTTPException, Query
+import json
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from storage_service import MAX_PHOTO_BYTES, MAX_UPLOAD_BYTES, validate_photo
 
 from repositories import fleet
+
+from datetime import time
+from pydantic import BaseModel, Field
+
+
+class ModelServiceItem(BaseModel):
+    id_dodatne_usluge: int | None = None
+    naziv: str = Field(..., min_length=1, max_length=150)
+    cijena: float = Field(..., ge=0)
+
+
+class ModelServicesUpdate(BaseModel):
+    services: list[ModelServiceItem]
+
+
+class ModelEquipmentItem(BaseModel):
+    id_opreme: int | None = None
+    naziv: str = Field(..., min_length=1, max_length=150)
+
+
+class ModelEquipmentUpdate(BaseModel):
+    equipment: list[ModelEquipmentItem]
+
+
+class BoatPatchUpdate(BaseModel):
+    naziv: str | None = Field(default=None, min_length=1, max_length=150)
+    cijena_dan: float | None = Field(default=None, ge=0)
+    godina_proizvodnje: int | None = Field(default=None, ge=1900, le=2100)
+    id_luka: int | None = None
+    id_model: int | None = None
+    vrijeme_preuzimanja: time | None = None
+    vrijeme_povratka: time | None = None
+
 
 router = APIRouter(prefix="/api")
 
@@ -82,3 +118,81 @@ def equipment():
 @router.get("/services")
 def services():
     return fleet.get_services()
+
+
+@router.get("/models")
+def list_models():
+    return fleet.get_models()
+
+
+@router.put("/models/{id_model}/services")
+def replace_model_services(id_model: int, payload: ModelServicesUpdate):
+    items = [s.model_dump() for s in payload.services]
+    result = fleet.update_model_services(id_model, items)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Model ne postoji.")
+    return result
+
+
+@router.put("/models/{id_model}/equipment")
+def replace_model_equipment(id_model: int, payload: ModelEquipmentUpdate):
+    items = [e.model_dump() for e in payload.equipment]
+    result = fleet.update_model_equipment(id_model, items)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Model ne postoji.")
+    return result
+
+
+@router.patch("/boats/{id_brod}")
+def patch_boat(id_brod: int, payload: BoatPatchUpdate):
+    updates = payload.model_dump(exclude_unset=True)
+    result = fleet.update_boat_admin(id_brod, updates)
+
+    if result.get("error") == "nije_pronadjeno":
+        raise HTTPException(status_code=404, detail="Plovilo ne postoji.")
+    if result.get("error") == "los_zahtjev":
+        raise HTTPException(status_code=400, detail=result["detail"])
+    if result.get("error") == "sukob":
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "message": "Plovilo nije moguće urediti jer postoje pogođene rezervacije.",
+                "reservations": result["reservations"],
+            },
+        )
+
+    return result["boat"]
+
+
+@router.post("/boats")
+def create_boat_endpoint(
+    payload: str = Form(...),
+    files: list[UploadFile] = File(default=[]),
+):
+    try:
+        raw_data = json.loads(payload)
+        parsed = BoatCreatePayload(**raw_data)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Neispravni podaci: {exc}")
+
+    photo_contents: list[bytes] = []
+    if files:
+        if len(files) > 10:
+            raise HTTPException(status_code=400, detail="Najviše 10 fotografija je dozvoljeno.")
+        total = 0
+        for file in files:
+            data = file.file.read(MAX_PHOTO_BYTES + 1)
+            validate_photo(data)
+            total += len(data)
+            if total > MAX_UPLOAD_BYTES:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.",
+                )
+            photo_contents.append(data)
+
+    result = fleet.create_boat_admin(parsed.model_dump(), photo_contents=photo_contents)
+    if result.get("error") == "los_zahtjev":
+        raise HTTPException(status_code=400, detail=result["detail"])
+
+    return result["boat"]

@@ -231,4 +231,332 @@ def upisi_nedostupnost(id_brod, od, do, razlog, conn):
 
 def postavi_aktivan(id_brod, aktivan, conn):
     conn.execute("update brod set aktivan = %s where id_brod = %s", (aktivan, id_brod))
- 
+
+
+def get_models():
+    with get_connection() as conn:
+        return conn.execute("select * from model order by id_model").fetchall()
+
+
+def _upsert_service_id(naziv: str, conn) -> int:
+    ocisceni_naziv = naziv.strip()
+    red = conn.execute(
+        """
+        insert into dodatne_usluge (naziv)
+        values (%s)
+        on conflict (naziv) do update set naziv = excluded.naziv
+        returning id_dodatne_usluge
+        """,
+        (ocisceni_naziv,),
+    ).fetchone()
+    return red["id_dodatne_usluge"]
+
+
+def update_model_services(id_model: int, services: list[dict]):
+    with get_connection() as conn:
+        model = conn.execute(
+            "select id_model from model where id_model = %s", (id_model,)
+        ).fetchone()
+        if model is None:
+            return None
+
+        conn.execute("delete from model_usluge where id_model = %s", (id_model,))
+
+        vec_vidjeni_id_usluga = set()
+        for stavka in services:
+            id_usluge = stavka.get("id_dodatne_usluge")
+            if id_usluge is None:
+                id_usluge = _upsert_service_id(stavka["naziv"], conn)
+            else:
+                postoji = conn.execute(
+                    "select id_dodatne_usluge from dodatne_usluge where id_dodatne_usluge = %s",
+                    (id_usluge,),
+                ).fetchone()
+                if postoji is None:
+                    id_usluge = _upsert_service_id(stavka["naziv"], conn)
+
+            if id_usluge in vec_vidjeni_id_usluga:
+                continue
+            vec_vidjeni_id_usluga.add(id_usluge)
+
+            conn.execute(
+                """
+                insert into model_usluge (id_model, id_dodatne_usluge, cijena)
+                values (%s, %s, %s)
+                """,
+                (id_model, id_usluge, stavka["cijena"]),
+            )
+
+        return conn.execute(
+            """
+            select du.id_dodatne_usluge, du.naziv, mu.cijena
+            from model_usluge mu
+            join dodatne_usluge du on du.id_dodatne_usluge = mu.id_dodatne_usluge
+            where mu.id_model = %s
+            order by du.naziv
+            """,
+            (id_model,),
+        ).fetchall()
+
+
+def _upsert_equipment_id(naziv: str, conn) -> int:
+    ocisceni_naziv = naziv.strip()
+    red = conn.execute(
+        """
+        insert into oprema (naziv)
+        values (%s)
+        on conflict (naziv) do update set naziv = excluded.naziv
+        returning id_opreme
+        """,
+        (ocisceni_naziv,),
+    ).fetchone()
+    return red["id_opreme"]
+
+
+def update_model_equipment(id_model: int, equipment: list[dict]):
+    with get_connection() as conn:
+        model = conn.execute(
+            "select id_model from model where id_model = %s", (id_model,)
+        ).fetchone()
+        if model is None:
+            return None
+
+        conn.execute("delete from model_oprema where id_model = %s", (id_model,))
+
+        vec_vidjeni_id_opreme = set()
+        for stavka in equipment:
+            id_opreme = stavka.get("id_opreme")
+            if id_opreme is None:
+                id_opreme = _upsert_equipment_id(stavka["naziv"], conn)
+            else:
+                postoji = conn.execute(
+                    "select id_opreme from oprema where id_opreme = %s",
+                    (id_opreme,),
+                ).fetchone()
+                if postoji is None:
+                    id_opreme = _upsert_equipment_id(stavka["naziv"], conn)
+
+            if id_opreme in vec_vidjeni_id_opreme:
+                continue
+            vec_vidjeni_id_opreme.add(id_opreme)
+
+            conn.execute(
+                """
+                insert into model_oprema (id_model, id_opreme)
+                values (%s, %s)
+                """,
+                (id_model, id_opreme),
+            )
+
+        return conn.execute(
+            """
+            select o.id_opreme, o.naziv
+            from model_oprema mo
+            join oprema o on o.id_opreme = mo.id_opreme
+            where mo.id_model = %s
+            order by o.naziv
+            """,
+            (id_model,),
+        ).fetchall()
+
+
+def update_boat_admin(id_brod: int, updates: dict):
+    with get_connection() as conn:
+        if not zakljucaj_brod(id_brod, conn):
+            return {"error": "nije_pronadjeno"}
+
+        trenutno = conn.execute(
+            "select * from brod where id_brod = %s", (id_brod,)
+        ).fetchone()
+
+        novi_preuzimanje = updates.get(
+            "vrijeme_preuzimanja", trenutno.get("vrijeme_preuzimanja")
+        )
+        novi_povratak = updates.get(
+            "vrijeme_povratka", trenutno.get("vrijeme_povratka")
+        )
+        if (
+            novi_preuzimanje is not None
+            and novi_povratak is not None
+            and novi_preuzimanje >= novi_povratak
+        ):
+            return {
+                "error": "los_zahtjev",
+                "detail": "Vrijeme preuzimanja mora biti prije vremena povratka.",
+            }
+
+        if updates.get("id_luka") is not None:
+            luka = conn.execute(
+                "select id_luka from luka where id_luka = %s", (updates["id_luka"],)
+            ).fetchone()
+            if luka is None:
+                return {"error": "los_zahtjev", "detail": "Odabrana luka ne postoji."}
+
+        if updates.get("id_model") is not None:
+            model = conn.execute(
+                "select id_model from model where id_model = %s", (updates["id_model"],)
+            ).fetchone()
+            if model is None:
+                return {"error": "los_zahtjev", "detail": "Odabrani model ne postoji."}
+
+        # O-13: provjera pogođenih rezervacija Nikolinom funkcijom
+        pogodjene = pogodjene_rezervacije(id_brod, conn=conn)
+        if pogodjene:
+            return {"error": "sukob", "reservations": pogodjene}
+
+        if not updates:
+            return {"boat": get_boat_info(id_brod)}
+
+        dozvoljeni_stupci = [
+            "naziv",
+            "cijena_dan",
+            "godina_proizvodnje",
+            "id_luka",
+            "id_model",
+            "vrijeme_preuzimanja",
+            "vrijeme_povratka",
+        ]
+        izrazi_za_azuriranje = []
+        parametri = []
+        for stupac in dozvoljeni_stupci:
+            if stupac in updates and updates[stupac] is not None:
+                izrazi_za_azuriranje.append(f"{stupac} = %s")
+                parametri.append(updates[stupac])
+
+        if izrazi_za_azuriranje:
+            parametri.append(id_brod)
+            conn.execute(
+                f"update brod set {', '.join(izrazi_za_azuriranje)} where id_brod = %s",
+                tuple(parametri),
+            )
+
+    return {"boat": get_boat_info(id_brod)}
+
+def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
+    from repositories import photos
+
+    with get_connection() as conn:
+        preuzimanje = data.get("vrijeme_preuzimanja")
+        povratak = data.get("vrijeme_povratka")
+        if (
+            preuzimanje is not None
+            and povratak is not None
+            and preuzimanje >= povratak
+        ):
+            return {
+                "error": "los_zahtjev",
+                "detail": "Vrijeme preuzimanja mora biti prije vremena povratka.",
+            }
+
+        luka = conn.execute(
+            "select id_luka from luka where id_luka = %s", (data["id_luka"],)
+        ).fetchone()
+        if luka is None:
+            return {"error": "los_zahtjev", "detail": "Odabrana luka ne postoji."}
+
+        id_model = data.get("id_model")
+        new_model = data.get("new_model")
+
+        if new_model is not None:
+            model_row = conn.execute(
+                """
+                insert into model (kategorija, tip, proizvodjac, model, kapacitet, broj_kabina)
+                values (%s, %s, %s, %s, %s, %s)
+                returning id_model
+                """,
+                (
+                    new_model["kategorija"],
+                    new_model.get("tip"),
+                    new_model["proizvodjac"],
+                    new_model["model"],
+                    new_model["kapacitet"],
+                    new_model.get("broj_kabina", 0),
+                ),
+            ).fetchone()
+            id_model = model_row["id_model"]
+
+            vec_usluge = set()
+            for s in new_model.get("services", []):
+                id_usluge = s.get("id_dodatne_usluge")
+                if id_usluge is None:
+                    id_usluge = _upsert_service_id(s["naziv"], conn)
+                else:
+                    postoji = conn.execute(
+                        "select id_dodatne_usluge from dodatne_usluge where id_dodatne_usluge = %s",
+                        (id_usluge,),
+                    ).fetchone()
+                    if postoji is None:
+                        id_usluge = _upsert_service_id(s["naziv"], conn)
+
+                if id_usluge in vec_usluge:
+                    continue
+                vec_usluge.add(id_usluge)
+                conn.execute(
+                    """
+                    insert into model_usluge (id_model, id_dodatne_usluge, cijena)
+                    values (%s, %s, %s)
+                    """,
+                    (id_model, id_usluge, s["cijena"]),
+                )
+
+            vec_oprema = set()
+            for eq in new_model.get("equipment", []):
+                id_opreme = eq.get("id_opreme")
+                if id_opreme is None:
+                    id_opreme = _upsert_equipment_id(eq["naziv"], conn)
+                else:
+                    postoji = conn.execute(
+                        "select id_opreme from oprema where id_opreme = %s",
+                        (id_opreme,),
+                    ).fetchone()
+                    if postoji is None:
+                        id_opreme = _upsert_equipment_id(eq["naziv"], conn)
+
+                if id_opreme in vec_oprema:
+                    continue
+                vec_oprema.add(id_opreme)
+                conn.execute(
+                    """
+                    insert into model_oprema (id_model, id_opreme)
+                    values (%s, %s)
+                    """,
+                    (id_model, id_opreme),
+                )
+        else:
+            if id_model is None:
+                return {
+                    "error": "los_zahtjev",
+                    "detail": "Potrebno je poslati id_model ili new_model.",
+                }
+            model_row = conn.execute(
+                "select id_model from model where id_model = %s", (id_model,)
+            ).fetchone()
+            if model_row is None:
+                return {"error": "los_zahtjev", "detail": "Odabrani model ne postoji."}
+
+        brod_row = conn.execute(
+            """
+            insert into brod (
+                naziv, cijena_dan, godina_proizvodnje, id_luka, id_model,
+                vrijeme_preuzimanja, vrijeme_povratka, aktivan
+            )
+            values (%s, %s, %s, %s, %s, %s, %s, %s)
+            returning id_brod
+            """,
+            (
+                data["naziv"],
+                data["cijena_dan"],
+                data["godina_proizvodnje"],
+                data["id_luka"],
+                id_model,
+                preuzimanje,
+                povratak,
+                data.get("aktivan", True),
+            ),
+        ).fetchone()
+        id_brod = brod_row["id_brod"]
+
+        if photo_contents:
+            photos.add_photos(id_brod, photo_contents)
+
+    return {"boat": get_boat_info(id_brod)}
