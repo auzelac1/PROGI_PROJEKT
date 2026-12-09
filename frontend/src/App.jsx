@@ -9,6 +9,7 @@ import Logout from './pages/Logout';
 import HomePage from './pages/HomePage';
 import ShipDetailsPage from './pages/ShipDetailsPage';
 import PlovilaPage from './pages/PlovilaPage';
+import Fleet from './pages/Fleet';
 
 import { RezervacijaStranica } from './privremeno/Stranice';
 
@@ -51,6 +52,9 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/plovila/:id" element={<ShipDetailsPage />} />
         <Route path="/plovila" element={<PlovilaPage />} />
+        <Route element={<ProtectedRoute allowedRoles={['admin']} user={user} />}>
+          <Route path='/fleet' element={<Fleet />} />
+        </Route>
         <Route path="/rezervacija/:id" element={<RezervacijaStranica />} />
       </Routes>
     </BrowserRouter>
