@@ -6,6 +6,14 @@ from repositories import fleet
 
 router = APIRouter(prefix="/api")
 
+@router.get("/boats/{id_brod}")
+def boat_detail(id_brod: int):
+    boat = fleet.get_boat_info(id_brod)
+    if boat is None or not boat["basics"]["aktivan"]:
+        raise HTTPException(status_code=404, detail="Plovilo ne postoji.")
+    return boat
+
+
 @router.get("/boats")
 def search_boats_endpoint(
     date_from: date | None = None,
@@ -43,13 +51,6 @@ def search_boats_endpoint(
     )
 
     
-
-@router.get("/boats/{id_brod}")
-def boat_detail(id_brod: int):
-    boat = fleet.get_boat_info(id_brod)
-    if boat is None or not boat["basics"]["aktivan"]:
-        raise HTTPException(status_code=404, detail="Plovilo ne postoji.")
-    return boat
 
 
 @router.get("/boats/{id_brod}/busy")

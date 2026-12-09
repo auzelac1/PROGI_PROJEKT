@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 # 2. Tek onda uvozimo routere
-from routers import auth, boat_photos, boats, reservations, users
+from routers import auth, boat_photos, boats, reservations, users, admin_boats
 
 # 3. Stvaramo FastAPI aplikaciju
 app = FastAPI(
@@ -43,6 +43,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(boat_photos.router)
 app.include_router(reservations.router)
+app.include_router(admin_boats.router)
 
 
 @app.get("/api/health")
