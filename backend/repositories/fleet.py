@@ -60,6 +60,27 @@ def get_boat_busy_dates(id_boat, date_from, date_to):
 
             order by od
         """, params).fetchall()
+        
+def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
+    params = {"id": id_brod, "od": od, "do": do}
+    upit = """
+        select r.id_rezervacije, k.ime, k.prezime, k.email, k.telefon,
+            r.datum_preuzimanja, r.datum_povratka, r.status
+        from rezervacija r
+        join korisnik k on k.uuid = r.uuid
+        where r.id_brod = %(id)s
+            and r.datum_povratka >= current_date
+            and (r.status = 'potvrdena'
+                or (r.status = 'u tijeku'
+                    and r.vrijeme_nastanak > now() - interval '10 minutes'))
+            and (%(od)s::date is null or r.datum_povratka >= %(od)s)
+            and (%(do)s::date is null or r.datum_preuzimanja <= %(do)s)
+        order by r.datum_preuzimanja, r.id_rezervacije
+    """
+    if conn is not None:
+        return conn.execute(upit, params).fetchall()
+    with get_connection() as conn:
+        return conn.execute(upit, params).fetchall()
 
 
 def search_boats(date_from=None, date_to=None, num_of_people=None, port=None, category=None,
