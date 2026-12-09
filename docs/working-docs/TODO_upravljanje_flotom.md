@@ -44,8 +44,8 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/admin_boats.py`)
 
 - [x] **Zajednička funkcija za pogođene rezervacije**, npr. `pogodjene_rezervacije(id_brod, od=None, do=None)`: potvrđene rezervacije koje još nisu završile i rezervacije u tijeku mlađe od 10 minuta (isti uvjet kao u `search_boats`), s imenom, prezimenom, e-poštom i telefonom klijenta. Bez datuma vraća sve buduće (za deaktivaciju i O-13). *(Radi se prvo; koristi je i Antonija.)*
 - [x] `GET /api/admin/boats` i `GET /api/admin/boats/{id}`.
-- [ ] `POST /api/boats/{id}/unavailability`: provjera datuma (od ≤ do, ne u prošlosti), preklapanje s drugom nedostupnošću (`400`), pogođene rezervacije (`409`), transakcija, zatim slanje e-pošte Tonkovom funkcijom.
-- [ ] `PATCH /api/boats/{id}/status`: isto za deaktivaciju; aktivacija bez provjera.
+- [x] `POST /api/boats/{id}/unavailability`: provjera datuma (od ≤ do, ne u prošlosti), preklapanje s drugom nedostupnošću (`400`), pogođene rezervacije (`409`), transakcija, zatim slanje e-pošte Tonkovom funkcijom.
+- [x] `PATCH /api/boats/{id}/status`: isto za deaktivaciju; aktivacija bez provjera.
 
 ## Backend — Antonija Gudelj
 
