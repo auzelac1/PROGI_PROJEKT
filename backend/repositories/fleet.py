@@ -228,4 +228,7 @@ def upisi_nedostupnost(id_brod, od, do, razlog, conn):
         insert into nedostupnost (id_brod, datum_pocetak, datum_kraj, razlog)
         values (%s, %s, %s, %s)
     """, (id_brod, od, do, razlog))
-     
+
+def postavi_aktivan(id_brod, aktivan, conn):
+    conn.execute("update brod set aktivan = %s where id_brod = %s", (aktivan, id_brod))
+ 

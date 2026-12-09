@@ -84,3 +84,29 @@ def evidentiraj_nedostupnost(id_brod: int, body: NedostupnostZahtjev):
 
     neposlano = send_cancellation_emails(otkazane, razlog)
     return {"otkazano": len(otkazane), "neposlano": neposlano}
+
+class StatusZahtjev(BaseModel):
+    aktivan: bool
+    potvrdjene_rezervacije: list[PositiveInt] | None = None
+    
+RAZLOG_DEAKTIVACIJE = "Plovilo je povučeno iz flote."
+
+@router.patch("/boats/{id_brod}/status")
+def promijeni_status(id_brod: int, body: StatusZahtjev):
+    with get_connection() as conn:
+        if not fleet.zakljucaj_brod(id_brod, conn):
+            raise HTTPException(status_code=404, detail="Plovilo ne postoji.")
+
+        if body.aktivan:
+            fleet.postavi_aktivan(id_brod, True, conn)
+            return {"otkazano": 0, "neposlano": []}
+
+        pogodjene = fleet.pogodjene_rezervacije(id_brod, conn=conn)
+        if potrebna_potvrda(pogodjene, body.potvrdjene_rezervacije):
+            return odgovor_potvrda(pogodjene)
+
+        otkazane = fleet.otkazi_pogodjene(pogodjene, conn)
+        fleet.postavi_aktivan(id_brod, False, conn)
+
+    neposlano = send_cancellation_emails(otkazane, RAZLOG_DEAKTIVACIJE)
+    return {"otkazano": len(otkazane), "neposlano": neposlano}
