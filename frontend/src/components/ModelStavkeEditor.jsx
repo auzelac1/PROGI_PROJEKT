@@ -1,0 +1,168 @@
+import { useState } from 'react';
+
+export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
+  const jeUsluga = vrsta === 'usluge';
+  const idKey = jeUsluga ? 'id_dodatne_usluge' : 'id_opreme';
+  const [odabrano, setOdabrano] = useState('');
+  const [noviNaziv, setNoviNaziv] = useState('');
+  const [novaCijena, setNovaCijena] = useState('');
+  const [greska, setGreska] = useState('');
+
+  const slobodne = ponuda.filter((p) => !stavke.some((s) => s[idKey] === p[idKey]));
+
+  const ocistiUnos = () => {
+    setOdabrano('');
+    setNoviNaziv('');
+    setNovaCijena('');
+    setGreska('');
+  };
+
+  const cijenaJeIspravna = () => {
+    if (!jeUsluga) return true;
+    return novaCijena !== '' && Number(novaCijena) >= 0;
+  };
+
+  const dodajIzPopisa = () => {
+    const stavka = ponuda.find((p) => String(p[idKey]) === odabrano);
+    if (!stavka) return;
+    if (!cijenaJeIspravna()) {
+      setGreska('Unesite cijenu usluge.');
+      return;
+    }
+    const nova = { [idKey]: stavka[idKey], naziv: stavka.naziv };
+    if (jeUsluga) nova.cijena = Number(novaCijena);
+    onChange([...stavke, nova]);
+    ocistiUnos();
+  };
+
+  const dodajNovu = () => {
+    const naziv = noviNaziv.trim();
+    if (naziv === '') {
+      setGreska('Unesite naziv.');
+      return;
+    }
+    const postoji = [...stavke, ...ponuda].some(
+      (s) => s.naziv.toLowerCase() === naziv.toLowerCase()
+    );
+    if (postoji) {
+      setGreska('Stavka s tim nazivom već postoji.');
+      return;
+    }
+    if (!cijenaJeIspravna()) {
+      setGreska('Unesite cijenu usluge.');
+      return;
+    }
+    const nova = { naziv };
+    if (jeUsluga) nova.cijena = Number(novaCijena);
+    onChange([...stavke, nova]);
+    ocistiUnos();
+  };
+
+  const promijeniCijenu = (index, vrijednost) => {
+    onChange(
+      stavke.map((s, i) => (i === index ? { ...s, cijena: vrijednost } : s))
+    );
+  };
+
+  const ukloni = (index) => {
+    onChange(stavke.filter((_, i) => i !== index));
+  };
+
+  return (
+    <div>
+      {stavke.length === 0 && <p className='text-muted'>Nema stavki.</p>}
+      <ul className='list-group mb-3'>
+        {stavke.map((s, i) => (
+          <li
+            key={s[idKey] ?? 'nova-' + s.naziv}
+            className='list-group-item d-flex align-items-center gap-2'
+          >
+            <span className='flex-grow-1'>{s.naziv}</span>
+            {jeUsluga && (
+              <div className='input-group input-group-sm w-auto'>
+                <input
+                  type='number'
+                  min='0'
+                  step='0.01'
+                  className='form-control'
+                  style={{ width: '6rem' }}
+                  value={s.cijena}
+                  onChange={(e) => promijeniCijenu(i, e.target.value)}
+                />
+                <span className='input-group-text'>€</span>
+              </div>
+            )}
+            <button
+              type='button'
+              className='btn btn-outline-danger btn-sm'
+              onClick={() => ukloni(i)}
+            >
+              Ukloni
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className='border rounded p-3'>
+        <div className='row g-2 align-items-end'>
+          <div className='col-md-6'>
+            <label className='form-label small'>Iz popisa</label>
+            <select
+              className='form-select'
+              value={odabrano}
+              onChange={(e) => setOdabrano(e.target.value)}
+            >
+              <option value=''>Odaberite…</option>
+              {slobodne.map((p) => (
+                <option key={p[idKey]} value={p[idKey]}>
+                  {p.naziv}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className='col-md-6'>
+            <label className='form-label small'>Novi naziv</label>
+            <input
+              type='text'
+              className='form-control'
+              value={noviNaziv}
+              onChange={(e) => setNoviNaziv(e.target.value)}
+            />
+          </div>
+          {jeUsluga && (
+            <div className='col-md-4'>
+              <label className='form-label small'>Cijena (€)</label>
+              <input
+                type='number'
+                min='0'
+                step='0.01'
+                className='form-control'
+                value={novaCijena}
+                onChange={(e) => setNovaCijena(e.target.value)}
+              />
+            </div>
+          )}
+          <div className='col-12 d-flex gap-2'>
+            <button
+              type='button'
+              className='btn btn-primary btn-sm'
+              onClick={dodajIzPopisa}
+              disabled={odabrano === ''}
+            >
+              Dodaj iz popisa
+            </button>
+            <button
+              type='button'
+              className='btn btn-outline-primary btn-sm'
+              onClick={dodajNovu}
+              disabled={noviNaziv.trim() === ''}
+            >
+              Dodaj novu
+            </button>
+          </div>
+        </div>
+        {greska && <div className='text-danger small mt-2'>{greska}</div>}
+      </div>
+    </div>
+  );
+}
