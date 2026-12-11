@@ -60,7 +60,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
 
   const promijeniCijenu = (index, vrijednost) => {
     onChange(
-      stavke.map((s, i) => (i === index ? { ...s, cijena: vrijednost } : s))
+      stavke.map((s, i) => (i === index ? { ...s, cijena: Number(vrijednost) } : s))
     );
   };
 
@@ -83,7 +83,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
                 <input
                   type='number'
                   min='0'
-                  step='0.01'
+                  step='10'
                   className='form-control'
                   style={{ width: '6rem' }}
                   value={s.cijena}
@@ -135,7 +135,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               <input
                 type='number'
                 min='0'
-                step='0.01'
+                step='10'
                 className='form-control'
                 value={novaCijena}
                 onChange={(e) => setNovaCijena(e.target.value)}
