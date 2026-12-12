@@ -163,7 +163,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
                                     type="number"
                                     min="1"
                                     className="form-control border-0 bg-transparent shadow-none px-1"
-                                    placeholder="Unesite cijenu po danu"
+                                    placeholder="Unesite broj osoba"
                                     value={noOfPeople}
                                     onChange={(e) => setNoOfPeople(e.target.value)}
                                 />
@@ -176,7 +176,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
                                     type="number"
                                     min="0"
                                     className="form-control border-0 bg-transparent shadow-none px-1"
-                                    placeholder="Unesite cijenu po danu"
+                                    placeholder="Unesite broj kabina"
                                     value={cabins}
                                     onChange={(e) => setCabins(e.target.value)}
                                 />
@@ -189,7 +189,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
                                     type="number"
                                     min="0"
                                     className="form-control border-0 bg-transparent shadow-none px-1"
-                                    placeholder="Unesite cijenu po danu"
+                                    placeholder="Unesite broj ležajeva"
                                     value={beds}
                                     onChange={(e) => setBeds(e.target.value)}
                                 />
