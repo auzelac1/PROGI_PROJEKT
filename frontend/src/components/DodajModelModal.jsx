@@ -182,7 +182,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
                         </div>
                         <div className="col-md-6">
                             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Dodatne usluge</label>
-                            <ModelStavkeEditor vrsta="usluge" stavke={modelServices} ponuda={servicesList} onChange={(newModelServices) => {setModelServices(newModelServices); console.log(newModelServices)}}/>
+                            <ModelStavkeEditor vrsta="usluge" stavke={modelServices} ponuda={servicesList} onChange={(newModelServices) => setModelServices(newModelServices)}/>
                         </div>
                         <div className="col-12">
                             <button

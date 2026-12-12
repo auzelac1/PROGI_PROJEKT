@@ -1,5 +1,4 @@
 import { useState } from "react";
-import ModelStavkeEditor from "../components/ModelStavkeEditor";
 import { useStyles } from "../useStyles";
 import indexCss from '../styles/index.css?url';
 import PublicHeader from "../components/PublicHeader";

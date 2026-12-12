@@ -12,6 +12,7 @@ import indexCss from '../styles/index.css?url';
 import { getBoat } from '../services/fleetServices';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import { getAdminBoat } from '../services/adminFleetServices';
 
 export default function ShipDetailsPage() {
   useStyles(indexCss);
@@ -28,7 +29,12 @@ export default function ShipDetailsPage() {
   useEffect(() => {
     setShip(undefined);
     setActive(0);
-    getBoat(id).then(setShip).catch(() => setError(true));
+    if (loggedUser.uloga === "korisnik" || loggedUser.uloga === "klijent") {
+      getBoat(id).then(setShip).catch(() => setError(true)); 
+    } else {
+      getAdminBoat(id).then(setShip).catch(() => setError(true)); //Dolazilo je do greške prilikom kreiranja neaktivnog broda, admin može vidjeti informacije za sve brodove u floti
+    }
+    
   }, [id]);
 
   if (error) return <main className="pregled section"><div className="container"><p className="text-danger">Plovilo se trenutno ne može učitati. Pokušajte ponovno kasnije.</p></div></main>;
