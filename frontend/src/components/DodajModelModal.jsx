@@ -1,13 +1,11 @@
 // Vlastiti (bez dodatnih biblioteka) sa Bootstrap klasama.
-import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCategories, getEquipment, getServices } from '../services/fleetServices';
 import Alert from './Alert';
 import ModelStavkeEditor from './ModelStavkeEditor';
 
 export default function DodajModelModal({ show, onClose, onAdd }) {
-    if (!show) return null;
+  const pointerStartedOnBackdrop = useRef(false);
   useEffect(() => {
     if (!show) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -71,9 +69,30 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
             .catch(() => {});
     }, []);
 
+  if (!show) return null;
+
   return (
     <div className="pregled">
-      <div className="modal d-block modal-xl" role="dialog" aria-modal="true" aria-labelledby="prijava-naslov" tabIndex={-1} onClick={onClose}>
+      <div
+        className="modal d-block modal-xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="prijava-naslov"
+        tabIndex={-1}
+        onPointerDown={(e) => {
+          pointerStartedOnBackdrop.current = e.target === e.currentTarget;
+        }}
+        onPointerCancel={() => {
+          pointerStartedOnBackdrop.current = false;
+        }}
+        onClick={(e) => {
+          // Tonko: kada bi se izabro dio teksta unutar nekog polja i mouse se pomakne izvan prozora za selekciju,
+          // izaslo bi iz tog prozora
+          const shouldClose = pointerStartedOnBackdrop.current && e.target === e.currentTarget;
+          pointerStartedOnBackdrop.current = false;
+          if (shouldClose) onClose();
+        }}
+      >
         <div className="modal-dialog modal-dialog-centere" onClick={(e) => e.stopPropagation()}>
           <div className="modal-content">
             <div className="modal-header">
