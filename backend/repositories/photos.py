@@ -11,21 +11,20 @@ def lock_boat(conn, id_brod):
 def get_photos(conn, id_brod):
     return conn.execute("SELECT url_foto, redoslijed FROM fotografija WHERE id_brod = %s ORDER BY redoslijed", (id_brod,)).fetchall()
 
-def add_photos(id_brod, files):
+def add_photos(conn, id_brod, files):
     uploaded = []
     try:
-        with get_connection() as conn:
-            lock_boat(conn, id_brod)
-            existing = get_photos(conn, id_brod)
-            position = max((photo["redoslijed"] for photo in existing), default=0)
-            for data in files:
-                photo_url = storage_service.upload_photo(id_brod, data)
-                uploaded.append(photo_url)
-                position += 1
-                conn.execute("INSERT INTO fotografija (id_brod, url_foto, redoslijed) VALUES (%s, %s, %s)",
-                             (id_brod, photo_url, position))
-            result = get_photos(conn, id_brod)
-        return result
+        #with get_connection() as conn: #javlja grešku kad se otvara nova konekcija
+        lock_boat(conn, id_brod)
+        existing = get_photos(conn, id_brod)
+        position = max((photo["redoslijed"] for photo in existing), default=0)
+        for data in files:
+            photo_url = storage_service.upload_photo(id_brod, data)
+            uploaded.append(photo_url)
+            position += 1
+            conn.execute("INSERT INTO fotografija (id_brod, url_foto, redoslijed) VALUES (%s, %s, %s)",
+                            (id_brod, photo_url, position))
+        return get_photos(conn, id_brod)
     except Exception:
         # baza ponistava cijeli zahtjev, uklanjamo vec ucitane datoteke.
         for photo_url in uploaded:
