@@ -22,19 +22,20 @@ function PhoneNumberModal({uuid}) {
         setPrezime(loggedUser.prezime);
     }, [loggedUser.telefon]);
 
-    const [phoneError, setPhoneError] = useState(false);
+    const [phoneError, setPhoneError] = useState(0);
 
     async function handleChangePhoneNumber() {
         setSavingPhone(true);
-        //setPhoneError(false);
 
         const formattedPhone = newPhone.replace(/[\s()-]/g, "");
         const phoneRegex = /^(\+[1-9]\d{7,14})?$/;
         if (!phoneRegex.test(formattedPhone)) {
-            setPhoneError(true);
+            setPhoneError((attempt) => attempt + 1);
             setSavingPhone(false);
             return;
         }
+
+        setPhoneError(0);
 
         try {
             setErrorProfile("");
@@ -53,7 +54,7 @@ function PhoneNumberModal({uuid}) {
             const modalElement = document.getElementById("PhoneNumberModal");
             const modalInstance = Modal.getInstance(modalElement);
             modalInstance?.hide();
-            setPhoneError(false);
+            setPhoneError(0);
         } catch (err) {
             const modalElement = document.getElementById("PhoneNumberModal");
             const modalInstance = Modal.getInstance(modalElement);
@@ -73,7 +74,7 @@ function PhoneNumberModal({uuid}) {
                         <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div className="modal-body">
-                        {phoneError && <Alert alertType="danger" alertText={["Broj telefona mora biti u obliku ", <strong>+1234567890</strong>, " i ne smije biti dulji od ", <strong>15</strong>, " znamenki."]} onClose={() => setPhoneError(false)} />}
+                        {phoneError > 0 && <Alert key={phoneError} focusOnMount alertType="danger" alertText={["Broj telefona mora biti u obliku ", <strong>+1234567890</strong>, " i ne smije biti dulji od ", <strong>15</strong>, " znamenki."]} onClose={() => setPhoneError(0)} />}
                         <label htmlFor="ime" className="ms-2 mb-2">Ime:</label>
                         <input type="text" className="form-control fw-bold" name="ime" id="ime" placeholder="Vaše ime" value={ime} onChange={(e) => setIme(e.target.value)} disabled={savingPhone}/>
                         <label htmlFor="prezime" className="ms-2 mb-2">Prezime:</label>

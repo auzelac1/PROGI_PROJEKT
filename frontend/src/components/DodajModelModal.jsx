@@ -33,14 +33,14 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
 
     
 
-    const [error, setError] = useState(false);
+    const [error, setError] = useState(0);
     const [errMsg, setErrMsg] = useState('');
 
   function handleAddModel(e) {
     e.preventDefault();
     if (!type || !category || !manufacturer || !model || !noOfPeople || !cabins || !beds) {
         setErrMsg("Molimo ispunite sva polja.");
-        setError(true);
+        setError((attempt) => attempt + 1);
     } else {
         let noviModel = {
             tip: type,
@@ -100,7 +100,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
               <button type="button" className="btn-close" aria-label="Zatvori" onClick={onClose} />
             </div>
             <div className="modal-body">
-                {error && <Alert alertType={"danger"} alertText={errMsg} onClose={() => setError(false)}/>}
+                {error > 0 && <Alert key={error} focusOnMount alertType={"danger"} alertText={errMsg} onClose={() => setError(0)}/>}
               <form onSubmit={handleAddModel}>
                     <div className="row g-3">
                         <div className="col-md-3">

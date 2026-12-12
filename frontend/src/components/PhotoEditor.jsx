@@ -1,4 +1,5 @@
 import { deletePhoto, uploadPhotos } from '../services/adminFleetServices';
+import Alert from './Alert';
 import { useState } from 'react';
 
 const PRAZNO = [];
@@ -39,6 +40,11 @@ export default function PhotoEditor({
   const postojece = idBrod !== null;
   const [radi, setRadi] = useState(false);
   const [greska, setGreska] = useState('');
+  const [greskaPokusaj, setGreskaPokusaj] = useState(0);
+  const prikaziGresku = (poruka) => {
+    setGreska(poruka);
+    setGreskaPokusaj((attempt) => attempt + 1);
+  };
 
   const stavke = postojece
     ? fotografije.map((f) => ({ kljuc: f.url_foto, src: f.url_foto }))
@@ -72,7 +78,7 @@ export default function PhotoEditor({
     if (nove.length === 0) return;
     const problem = provjeri(nove);
     if (problem) {
-      setGreska(problem);
+      prikaziGresku(problem);
       return;
     }
     setGreska('');
@@ -85,7 +91,7 @@ export default function PhotoEditor({
       const odgovor = await uploadPhotos(idBrod, nove);
       onFotografije(odgovor.photos);
     } catch (err) {
-      setGreska(poruka(err));
+      prikaziGresku(poruka(err));
     } finally {
       setRadi(false);
     }
@@ -99,7 +105,7 @@ export default function PhotoEditor({
       return;
     }
     if (fotografije.length <= 1) {
-      setGreska('Zadnja fotografija ne može se obrisati.');
+      prikaziGresku('Zadnja fotografija ne može se obrisati.');
       return;
     }
     setRadi(true);
@@ -107,7 +113,7 @@ export default function PhotoEditor({
       const odgovor = await deletePhoto(idBrod, fotografije[index].url_foto);
       onFotografije(odgovor.photos);
     } catch (err) {
-      setGreska(poruka(err));
+      prikaziGresku(poruka(err));
     } finally {
       setRadi(false);
     }
@@ -155,7 +161,7 @@ export default function PhotoEditor({
           onChange={odaberi}
         />
       </label>
-      {greska && <div className='text-danger small mt-2'>{greska}</div>}
+      {greska && <Alert key={greskaPokusaj} focusOnMount alertType="danger" alertText={greska} onClose={() => setGreska('')} />}
     </div>
   );
 }

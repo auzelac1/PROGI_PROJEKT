@@ -25,7 +25,7 @@ function NovoPlovilo() {
     const [checkout, setCheckOut] = useState('');
     const [images, setImages] = useState([]);
 
-    const [error, setError] = useState(false);
+    const [error, setError] = useState(0);
     const [errorMsg, setErrorMsg] = useState('');
 
     const [showModal, setShowModal] = useState(false);
@@ -70,7 +70,7 @@ function NovoPlovilo() {
         e.preventDefault();
         if (!model || !name.trim() || !year || !port || !price || !checkin || !checkout || images.length === 0) {
             setErrorMsg("Molimo ispunite sva polja.");
-            setError(true);
+            setError((attempt) => attempt + 1);
         } else {
 
             let newBoat;
@@ -112,7 +112,7 @@ function NovoPlovilo() {
                 navigate(`/plovila/${response['basics'].id_brod}`);
             } catch (error) {
                 setErrorMsg("Dogodila se greška prilikom dodavanja plovila.");
-                setError(true);
+                setError((attempt) => attempt + 1);
             } finally {
                 setAddingBoat(false);
             }
@@ -139,7 +139,7 @@ function NovoPlovilo() {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h1 className="my-0">Dodaj plovilo</h1>
             </div>
-            {error && <Alert alertType={"danger"} alertText={errorMsg} onClose={() => setError(false)}/>}
+            {error > 0 && <Alert key={error} focusOnMount alertType={"danger"} alertText={errorMsg} onClose={() => setError(0)}/>}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
                     <form onSubmit={handleAddBoat}>

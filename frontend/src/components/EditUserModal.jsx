@@ -21,19 +21,20 @@ function EditUserModal({activeUser}) {
         setRole(activeUser.uloga);
     }, [activeUser.telefon]);
 
-    const [phoneError, setPhoneError] = useState(false);
+    const [phoneError, setPhoneError] = useState(0);
 
     async function saveChanges() {
         setLoading(true);
-        setPhoneError(false);
 
         const formattedPhone = phoneNumber.replace(/[\s()-]/g, "");
         const phoneRegex = /^(\+[1-9]\d{7,14})?$/;
         if (!phoneRegex.test(formattedPhone)) {
-            setPhoneError(true);
+            setPhoneError((attempt) => attempt + 1);
             setLoading(false);
             return;
         }
+
+        setPhoneError(0);
 
         try {
             setError("");
@@ -84,7 +85,7 @@ function EditUserModal({activeUser}) {
                         <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div className="modal-body">
-                        {phoneError && <Alert alertType="danger ms-0" alertText={["Broj telefona mora biti u obliku ", <strong>+1234567890</strong>, " i ne smije biti dulji od ", <strong>15</strong>, " znamenki."]} onClose={() => setPhoneError(false)} />}
+                        {phoneError > 0 && <Alert key={phoneError} focusOnMount alertType="danger ms-0" alertText={["Broj telefona mora biti u obliku ", <strong>+1234567890</strong>, " i ne smije biti dulji od ", <strong>15</strong>, " znamenki."]} onClose={() => setPhoneError(0)} />}
                         <div className="container-fluid">
                             <div className="row">
                                 <div className="col-md-6 ps-0">

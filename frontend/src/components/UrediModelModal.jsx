@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Alert from './Alert';
 import { Modal } from 'react-bootstrap';
 import {
   getModels,
@@ -18,6 +19,11 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
   const [ucitavanje, setUcitavanje] = useState(true);
   const [radi, setRadi] = useState(false);
   const [greska, setGreska] = useState('');
+  const [greskaPokusaj, setGreskaPokusaj] = useState(0);
+  const prikaziGresku = useCallback((poruka) => {
+    setGreska(poruka);
+    setGreskaPokusaj((attempt) => attempt + 1);
+  }, []);
 
   useEffect(() => {
     Promise.all([getModels(), jeUsluga ? getServices() : getEquipment()])
@@ -25,9 +31,9 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
         setModeli(popisModela);
         setPonuda(popisPonude);
       })
-      .catch((err) => setGreska(err.message))
+      .catch((err) => prikaziGresku(err.message))
       .finally(() => setUcitavanje(false));
-  }, [jeUsluga]);
+  }, [jeUsluga, prikaziGresku]);
 
   const odaberiModel = (id) => {
     setOdabrano(id);
@@ -39,7 +45,7 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
 
   const spremi = async () => {
     if (jeUsluga && stavke.some((s) => s.cijena === '' || s.cijena === null)) {
-      setGreska('Unesite cijenu za sve usluge.');
+      prikaziGresku('Unesite cijenu za sve usluge.');
       return;
     }
     setRadi(true);
@@ -60,7 +66,7 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
       }
       onSpremljeno();
     } catch (err) {
-      setGreska(err.message);
+      prikaziGresku(err.message);
     } finally {
       setRadi(false);
     }
@@ -73,7 +79,7 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
       </Modal.Header>
       <Modal.Body>
         {ucitavanje && <p>Učitavanje…</p>}
-        {greska && <div className='alert alert-danger'>{greska}</div>}
+        {greska && <Alert key={greskaPokusaj} focusOnMount alertType="danger" alertText={greska} onClose={() => setGreska('')} />}
         {!ucitavanje && (
           <>
             <label className='form-label fw-bold'>Model</label>
