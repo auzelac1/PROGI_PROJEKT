@@ -22,6 +22,7 @@ import PublicFooter from '../components/PublicFooter';
 const vrijeme = (v) => (v ? String(v).slice(0, 5) : '');
 const broj = (v) => (Number.isNaN(Number(v)) ? v : Number(v));
 const datum = (d) => new Date(d).toLocaleDateString('hr-HR');
+const RAZLOG_DEAKTIVACIJE = 'Plovilo je povučeno iz flote.';
 const klasa = (greska) => 'form-control' + (greska ? ' is-invalid' : '');
 
 function Polje({ id, oznaka, greska, kolona = 'col-md-6', children }) {
@@ -124,7 +125,7 @@ export default function ShipDetailsPage() {
         aktivan,
         ...(potvrdjene ? { potvrdjene_rezervacije: potvrdjene } : {})
       }),
-      'Plovilo je deaktivirano'
+      RAZLOG_DEAKTIVACIJE
     );
     if (!ishod.ok && ishod.greska) setPoruka({ tip: 'danger', tekst: ishod.greska });
   };
