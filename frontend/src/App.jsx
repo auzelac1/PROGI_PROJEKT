@@ -20,6 +20,7 @@ import Layout from './Layout';
 
 import { useProfileContext } from './contexts/ProfileContext';
 import { UsersProvider } from './contexts/UsersContext';
+import NovoPlovilo from './pages/NovoPlovilo';
 
 function App() {
   const { loggedUser, loadingProfile } = useProfileContext();
@@ -54,6 +55,7 @@ function App() {
         <Route path="/plovila" element={<PlovilaPage />} />
         <Route element={<ProtectedRoute allowedRoles={['admin']} user={user} />}>
           <Route path='/fleet' element={<Fleet />} />
+          <Route path='/fleet/novo' element={<NovoPlovilo />} />
         </Route>
         <Route path="/rezervacija/:id" element={<RezervacijaStranica />} />
       </Routes>

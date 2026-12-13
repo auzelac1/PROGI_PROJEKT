@@ -29,6 +29,16 @@ class ModelEquipmentItem(BaseModel):
 class ModelEquipmentUpdate(BaseModel):
     equipment: list[ModelEquipmentItem]
 
+class BoatModelCreate(BaseModel): #TODO: Provjera pravila
+    kategorija: str
+    tip: str | None = None
+    proizvodjac: str
+    model: str
+    kapacitet: int = Field(gt=0)
+    broj_kabina: int = Field(default=0, ge=0)
+    broj_lezajeva: int = Field(default=0, ge=0)
+    equipment: list[ModelEquipmentItem] = Field(default_factory=list)
+    services: list[ModelServiceItem] = Field(default_factory=list)
 
 class BoatPatchUpdate(BaseModel):
     naziv: str | None = Field(default=None, min_length=1, max_length=150)
@@ -39,6 +49,16 @@ class BoatPatchUpdate(BaseModel):
     vrijeme_preuzimanja: time | None = None
     vrijeme_povratka: time | None = None
 
+class BoatCreatePayload(BaseModel): #TODO: Provjera pravila
+    naziv: str = Field(min_length=1, max_length=150)
+    cijena_dan: float = Field(ge=0)
+    godina_proizvodnje: int = Field(ge=1900, le=2100)
+    id_luka: int
+    id_model: int | None = None
+    new_model: BoatModelCreate | None = None
+    vrijeme_preuzimanja: time
+    vrijeme_povratka: time 
+    aktivan: bool = True
 
 router = APIRouter(prefix="/api")
 

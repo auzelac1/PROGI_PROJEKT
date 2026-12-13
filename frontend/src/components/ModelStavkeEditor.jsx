@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Alert from './Alert';
 
 export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
   const jeUsluga = vrsta === 'usluge';
@@ -7,6 +8,11 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
   const [noviNaziv, setNoviNaziv] = useState('');
   const [novaCijena, setNovaCijena] = useState('');
   const [greska, setGreska] = useState('');
+  const [greskaPokusaj, setGreskaPokusaj] = useState(0);
+  const prikaziGresku = (poruka) => {
+    setGreska(poruka);
+    setGreskaPokusaj((attempt) => attempt + 1);
+  };
 
   const slobodne = ponuda.filter((p) => !stavke.some((s) => s[idKey] === p[idKey]));
 
@@ -26,7 +32,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
     const stavka = ponuda.find((p) => String(p[idKey]) === odabrano);
     if (!stavka) return;
     if (!cijenaJeIspravna()) {
-      setGreska('Unesite cijenu usluge.');
+      prikaziGresku('Unesite cijenu usluge.');
       return;
     }
     const nova = { [idKey]: stavka[idKey], naziv: stavka.naziv };
@@ -38,18 +44,18 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
   const dodajNovu = () => {
     const naziv = noviNaziv.trim();
     if (naziv === '') {
-      setGreska('Unesite naziv.');
+      prikaziGresku('Unesite naziv.');
       return;
     }
     const postoji = [...stavke, ...ponuda].some(
       (s) => s.naziv.toLowerCase() === naziv.toLowerCase()
     );
     if (postoji) {
-      setGreska('Stavka s tim nazivom već postoji.');
+      prikaziGresku('Stavka s tim nazivom već postoji.');
       return;
     }
     if (!cijenaJeIspravna()) {
-      setGreska('Unesite cijenu usluge.');
+      prikaziGresku('Unesite cijenu usluge.');
       return;
     }
     const nova = { naziv };
@@ -60,7 +66,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
 
   const promijeniCijenu = (index, vrijednost) => {
     onChange(
-      stavke.map((s, i) => (i === index ? { ...s, cijena: vrijednost } : s))
+      stavke.map((s, i) => (i === index ? { ...s, cijena: Number(vrijednost) } : s))
     );
   };
 
@@ -83,7 +89,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
                 <input
                   type='number'
                   min='0'
-                  step='0.01'
+                  step='10'
                   className='form-control'
                   style={{ width: '6rem' }}
                   value={s.cijena}
@@ -135,7 +141,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               <input
                 type='number'
                 min='0'
-                step='0.01'
+                step='10'
                 className='form-control'
                 value={novaCijena}
                 onChange={(e) => setNovaCijena(e.target.value)}
@@ -161,7 +167,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
             </button>
           </div>
         </div>
-        {greska && <div className='text-danger small mt-2'>{greska}</div>}
+        {greska && <Alert key={greskaPokusaj} focusOnMount alertType="danger" alertText={greska} onClose={() => setGreska('')} />}
       </div>
     </div>
   );
