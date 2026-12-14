@@ -30,7 +30,10 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
 
   const dodajIzPopisa = () => {
     const stavka = ponuda.find((p) => String(p[idKey]) === odabrano);
-    if (!stavka) return;
+    if (!stavka) {
+      prikaziGresku('Odaberite stavku iz popisa.');
+      return;
+    }
     if (!cijenaJeIspravna()) {
       prikaziGresku('Unesite cijenu usluge.');
       return;
@@ -134,6 +137,7 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               <input
                 type='text'
                 className='form-control border-0 bg-transparent shadow-none px-1'
+                placeholder={jeUsluga ? 'npr. Ronilačka oprema' : 'npr. Klima uređaj'}
                 value={noviNaziv}
                 onChange={(e) => setNoviNaziv(e.target.value)}
               />
@@ -159,7 +163,6 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               type='button'
               className='btn btn-primary btn-sm'
               onClick={dodajIzPopisa}
-              disabled={odabrano === ''}
             >
               Dodaj iz popisa
             </button>
@@ -167,7 +170,6 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               type='button'
               className='btn btn-outline-secondary back-link btn-sm'
               onClick={dodajNovu}
-              disabled={noviNaziv.trim() === ''}
             >
               Dodaj novu
             </button>
