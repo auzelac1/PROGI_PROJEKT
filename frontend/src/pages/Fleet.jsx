@@ -68,8 +68,11 @@ function Fleet() {
     return (
         <main className="pregled">
             <PublicHeader />
-            <PageTitle title="Flota" text={['BRODOVI U FLOTI: ', <strong>{fleet.length}</strong>, " | AKTIVNI: ", <strong>{active}</strong>, " | NEAKTIVNI: ", <strong>{inactive}</strong>]}/>
-            <div className="container poppins">
+            <div className="container py-5">
+                <div className="d-flex justify-content-between align-items-center mb-4">
+                    <h1 className="my-0">Flota</h1>
+                </div>
+
                 {errorFleet && <Alert alertText={errorFleet} alertType="danger" onClose={() => setErrorFleet("")} />}
                 {successFleet && <Alert alertText={successFleet} alertType="success" onClose={() => setSuccessFleet("")} />}
                 <div className='d-flex flex-wrap justify-content-end gap-2 mb-4'>

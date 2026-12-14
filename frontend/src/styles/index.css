@@ -639,41 +639,15 @@ p {
 
 /* Style.css NavBar */
 
-#additionalNavigation nav {
-  padding: 10px 0;
-}
-
-#additionalNavigation .navbar-brand {
-    color: var(--pr-navy) !important;
-    font-size: 24px;
-}
-
-#additionalNavigation .nav-item {
-    padding: 0 10px;
-}
-
-#additionalNavigation .nav-item .nav-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--pr-ink);
-    /*font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
-    font-weight: 600;*/
-}
-
-#additionalNavigation .nav-link:hover {
-    color: var(--pr-teal-hover);
-}
-
-#additionalNavigation .nav-link:hover svg path {
+.nav-link:hover svg path {
     stroke: var(--pr-teal-hover);
 }
 
-#additionalNavigation .nav-item svg, .nav-item svg {
+.nav-item svg, .nav-item svg {
     margin-right: 7px;
 }
 
-#additionalNavigation .nav-item svg path {
+.nav-item svg path {
     transition: .3s;
 }
 

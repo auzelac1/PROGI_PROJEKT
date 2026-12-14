@@ -86,7 +86,7 @@ export default function DodatniFilteri({ minPrice, minCabins }) {
               </div>
 
               <div className="col-md-6 col-lg-3 mt-2">
-                <div className="form-label fw-bold small text-muted text-start d-block mb-1">Oprema</div>
+                <div className="form-label fw-bold small text-muted text-start d-block mb-0">Oprema</div>
                 {equipment.map((item) => (
                   <div className="form-check" key={item.id_opreme}>
                     <input
@@ -104,7 +104,7 @@ export default function DodatniFilteri({ minPrice, minCabins }) {
               </div>
 
               <div className="col-md-6 col-lg-3 mt-2">
-                <div className="form-label fw-bold small text-muted text-start d-block mb-1">Dodatne usluge</div>
+                <div className="form-label fw-bold small text-muted text-start d-block mb-0">Dodatne usluge</div>
                 {services.map((item) => (
                   <div className="form-check" key={item.id_dodatne_usluge}>
                     <input

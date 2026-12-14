@@ -10,9 +10,9 @@ export default function ShipCard({ ship, days, admin = false }) {
         {admin && (
           <div className='d-flex justify-content-between align-items-center mb-1'>
             <span className='badge text-bg-secondary'>{'#' + ship.basics.id_brod}</span>
-            {ship.basics.aktivan === false && (
+            {ship.basics.aktivan === false ? (
               <span className='badge text-bg-danger'>Neaktivno</span>
-            )}
+            ) : (<span className='badge text-bg-success'>Aktivno</span>)}
           </div>
         )}
         <div className="text-muted small">{ship.model.tip}, {ship.port.ime_luka}</div>
