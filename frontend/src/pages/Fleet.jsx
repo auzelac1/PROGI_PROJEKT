@@ -73,10 +73,10 @@ function Fleet() {
                 {errorFleet && <Alert alertText={errorFleet} alertType="danger" onClose={() => setErrorFleet("")} />}
                 {successFleet && <Alert alertText={successFleet} alertType="success" onClose={() => setSuccessFleet("")} />}
                 <div className='d-flex flex-wrap justify-content-end gap-2 mb-4'>
-                    <button type='button' className='btn btn-outline-primary' onClick={() => setProzor('usluge')}>
+                    <button type='button' className='btn btn-outline-secondary back-link' onClick={() => setProzor('usluge')}>
                         Uredi usluge za model
                     </button>
-                    <button type='button' className='btn btn-outline-primary' onClick={() => setProzor('oprema')}>
+                    <button type='button' className='btn btn-outline-secondary back-link' onClick={() => setProzor('oprema')}>
                         Uredi opremu za model
                     </button>
                     <Link to='/fleet/novo' className='btn btn-primary'>
