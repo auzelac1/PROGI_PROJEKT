@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getCategories, getPorts } from '../services/fleetServices';
 
-export default function SearchBar() {
+export default function SearchBar({ admin = false }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [today] = useState(() => new Date().toLocaleDateString('en-CA'));
@@ -12,6 +12,9 @@ export default function SearchBar() {
   const [dateTo, setDateTo] = useState(searchParams.get('date_to') || '');
   const [numOfPeople, setNumOfPeople] = useState(searchParams.get('num_of_people') || '');
   const [port, setPort] = useState(searchParams.get('port') || '');
+  const [idBrod, setIdBrod] = useState(searchParams.get('id_brod') || '');
+  const [naziv, setNaziv] = useState(searchParams.get('naziv') || '');
+  const [status, setStatus] = useState(searchParams.get('status') || 'aktivan');
 
   const [categories, setCategories] = useState([]);
   const [ports, setPorts] = useState([]);
@@ -27,6 +30,26 @@ export default function SearchBar() {
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
+
+    if (admin) {
+      const adminParams = new URLSearchParams(searchParams);
+      adminParams.delete('date_from');
+      adminParams.delete('date_to');
+      const polja = {
+        category,
+        num_of_people: numOfPeople,
+        port,
+        id_brod: idBrod,
+        naziv: naziv.trim(),
+        status
+      };
+      Object.keys(polja).forEach((kljuc) => {
+        if (polja[kljuc]) adminParams.set(kljuc, polja[kljuc]);
+        else adminParams.delete(kljuc);
+      });
+      navigate('/fleet?' + adminParams.toString());
+      return;
+    }
 
     if ((dateFrom && !dateTo) || (!dateFrom && dateTo)) {
       alert('Molimo unesite oba datuma (datum od i datum do) ili ostavite oba prazna.');
@@ -78,6 +101,8 @@ export default function SearchBar() {
               </select>
             </div>
           </div>
+          {!admin && (
+         <>
           <div className="col-md">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Datum od</label>
             <div className="input-group border rounded-3 p-1 bg-light">
@@ -107,8 +132,10 @@ export default function SearchBar() {
               />
             </div>
           </div>
+         </>
+          )}
           <div className="col-md">
-            <label className="form-label small text-muted fw-bold text-start d-block mb-1">Gosti</label>
+            <label className="form-label small text-muted fw-bold text-start d-block mb-1">{admin ? 'Kapacitet' : 'Gosti'}</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">👥</span>
               <input
@@ -137,6 +164,49 @@ export default function SearchBar() {
               </select>
             </div>
           </div>
+            {admin && (
+            <>
+              <div className='col-md'>
+                <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Oznaka</label>
+                <div className='input-group border rounded-3 p-1 bg-light'>
+                  <span className='input-group-text bg-transparent border-0 text-muted ps-2'>#</span>
+                  <input
+                    type='number'
+                    min='1'
+                    className='form-control border-0 bg-transparent shadow-none px-1'
+                    value={idBrod}
+                    onChange={(e) => setIdBrod(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className='col-md'>
+                <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Naziv</label>
+                <div className='input-group border rounded-3 p-1 bg-light'>
+                  <span className='input-group-text bg-transparent border-0 text-muted ps-2'>🚤</span>
+                  <input
+                    type='text'
+                    className='form-control border-0 bg-transparent shadow-none px-1'
+                    value={naziv}
+                    onChange={(e) => setNaziv(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className='col-md'>
+                <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Status</label>
+                <div className='input-group border rounded-3 p-1 bg-light'>
+                  <select
+                    className='form-select border-0 bg-transparent shadow-none px-1'
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                  >
+                    <option value='aktivan'>Aktivna</option>
+                    <option value='neaktivan'>Neaktivna</option>
+                    <option value='svi'>Sva</option>
+                  </select>
+                </div>
+              </div>
+            </>
+          )}
           <div className="col-md-auto">
             <button
               type="submit"

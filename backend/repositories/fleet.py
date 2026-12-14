@@ -580,8 +580,8 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
 
             model_row = conn.execute(
                 """
-                insert into model (kategorija, tip, proizvodjac, model, kapacitet, broj_kabina)
-                values (%s, %s, %s, %s, %s, %s)
+                insert into model (kategorija, tip, proizvodjac, model, kapacitet, broj_kabina, broj_lezajeva)
+                values (%s, %s, %s, %s, %s, %s, %s)
                 returning id_model
                 """,
                 (
@@ -591,6 +591,7 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
                     new_model["model"],
                     new_model["kapacitet"],
                     new_model.get("broj_kabina", 0),
+                    new_model.get("broj_lezajeva", 0)
                 ),
             ).fetchone()
             id_model = model_row["id_model"]
@@ -677,6 +678,6 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
         id_brod = brod_row["id_brod"]
 
         if photo_contents:
-            photos.add_photos(id_brod, photo_contents)
+            photos.add_photos(conn, id_brod, photo_contents)
 
     return {"boat": get_boat_info(id_brod)}

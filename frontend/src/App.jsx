@@ -9,6 +9,7 @@ import Logout from './pages/Logout';
 import HomePage from './pages/HomePage';
 import ShipDetailsPage from './pages/ShipDetailsPage';
 import PlovilaPage from './pages/PlovilaPage';
+import Fleet from './pages/Fleet';
 
 import { RezervacijaStranica } from './privremeno/Stranice';
 
@@ -19,6 +20,7 @@ import Layout from './Layout';
 
 import { useProfileContext } from './contexts/ProfileContext';
 import { UsersProvider } from './contexts/UsersContext';
+import NovoPlovilo from './pages/NovoPlovilo';
 
 function App() {
   const { loggedUser, loadingProfile } = useProfileContext();
@@ -51,6 +53,10 @@ function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/plovila/:id" element={<ShipDetailsPage />} />
         <Route path="/plovila" element={<PlovilaPage />} />
+        <Route element={<ProtectedRoute allowedRoles={['admin']} user={user} />}>
+          <Route path='/fleet' element={<Fleet />} />
+          <Route path='/fleet/novo' element={<NovoPlovilo />} />
+        </Route>
         <Route path="/rezervacija/:id" element={<RezervacijaStranica />} />
       </Routes>
     </BrowserRouter>
