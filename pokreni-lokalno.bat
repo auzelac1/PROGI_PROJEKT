@@ -6,7 +6,7 @@ cd /d "%~dp0"
 :: taskkill /F /IM python.exe >nul 2>&1
 
 :: 2. Pokrece Backend u novom prozoru (bez --reload da ga OneDrive ne zamrzne)
-start "Charter - Backend" cmd /k "cd /d "%~dp0backend" && title Charter - Backend && .venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000"
+start "Charter - Backend" cmd /k "cd /d "%~dp0backend" && title Charter - Backend && python -m uvicorn main:app --host 127.0.0.1 --port 8000"
 
 :: 3. Ceka 2 sekunde da se backend sigurno upali
 timeout /t 2 /nobreak >nul

@@ -235,7 +235,43 @@ def postavi_aktivan(id_brod, aktivan, conn):
 
 def get_models():
     with get_connection() as conn:
-        return conn.execute("select * from model order by id_model").fetchall()
+        return conn.execute(
+            """
+            select m.*,
+              coalesce(
+                (
+                  select json_agg(
+                    json_build_object(
+                      'id_opreme', o.id_opreme,
+                      'naziv', o.naziv
+                    ) order by o.naziv
+                  )
+                  from model_oprema mo
+                  join oprema o on o.id_opreme = mo.id_opreme
+                  where mo.id_model = m.id_model
+                ),
+                '[]'
+              ) as equipment,
+              coalesce(
+                (
+                  select json_agg(
+                    json_build_object(
+                      'id_dodatne_usluge', du.id_dodatne_usluge,
+                      'naziv', du.naziv,
+                      'cijena', mu.cijena
+                    ) order by du.naziv
+                  )
+                  from model_usluge mu
+                  join dodatne_usluge du
+                    on du.id_dodatne_usluge = mu.id_dodatne_usluge
+                  where mu.id_model = m.id_model
+                ),
+                '[]'
+              ) as services
+            from model m
+            order by m.id_model
+            """
+        ).fetchall()
 
 
 def _upsert_service_id(naziv: str, conn) -> int:
@@ -259,6 +295,26 @@ def update_model_services(id_model: int, services: list[dict]):
         ).fetchone()
         if model is None:
             return None
+
+        for stavka in services:
+            id_usluge = stavka.get("id_dodatne_usluge")
+            naziv = stavka.get("naziv")
+            if id_usluge is None:
+                if not naziv or not naziv.strip():
+                    return {
+                        "error": "los_zahtjev",
+                        "detail": "Usluga mora imati id ili naziv.",
+                    }
+            else:
+                postoji = conn.execute(
+                    "select id_dodatne_usluge from dodatne_usluge where id_dodatne_usluge = %s",
+                    (id_usluge,),
+                ).fetchone()
+                if postoji is None and (not naziv or not naziv.strip()):
+                    return {
+                        "error": "los_zahtjev",
+                        "detail": "Odabrana usluga ne postoji.",
+                    }
 
         conn.execute("delete from model_usluge where id_model = %s", (id_model,))
 
@@ -320,6 +376,26 @@ def update_model_equipment(id_model: int, equipment: list[dict]):
         ).fetchone()
         if model is None:
             return None
+
+        for stavka in equipment:
+            id_opreme = stavka.get("id_opreme")
+            naziv = stavka.get("naziv")
+            if id_opreme is None:
+                if not naziv or not naziv.strip():
+                    return {
+                        "error": "los_zahtjev",
+                        "detail": "Oprema mora imati id ili naziv.",
+                    }
+            else:
+                postoji = conn.execute(
+                    "select id_opreme from oprema where id_opreme = %s",
+                    (id_opreme,),
+                ).fetchone()
+                if postoji is None and (not naziv or not naziv.strip()):
+                    return {
+                        "error": "los_zahtjev",
+                        "detail": "Odabrana oprema ne postoji.",
+                    }
 
         conn.execute("delete from model_oprema where id_model = %s", (id_model,))
 
@@ -399,10 +475,14 @@ def update_boat_admin(id_brod: int, updates: dict):
             if model is None:
                 return {"error": "los_zahtjev", "detail": "Odabrani model ne postoji."}
 
-        # O-13: provjera pogođenih rezervacija Nikolinom funkcijom
-        pogodjene = pogodjene_rezervacije(id_brod, conn=conn)
-        if pogodjene:
-            return {"error": "sukob", "reservations": pogodjene}
+        mijenja_luku = (
+            updates.get("id_luka") is not None
+            and updates["id_luka"] != trenutno["id_luka"]
+        )
+        if mijenja_luku:
+            pogodjene = pogodjene_rezervacije(id_brod, conn=conn)
+            if pogodjene:
+                return {"error": "sukob", "reservations": pogodjene}
 
         if not updates:
             return {"boat": get_boat_info(id_brod)}
@@ -458,6 +538,46 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
         new_model = data.get("new_model")
 
         if new_model is not None:
+            for usluga in new_model.get("services", []):
+                id_usluge = usluga.get("id_dodatne_usluge")
+                naziv = usluga.get("naziv")
+                if id_usluge is None:
+                    if not naziv or not naziv.strip():
+                        return {
+                            "error": "los_zahtjev",
+                            "detail": "Usluga mora imati id ili naziv.",
+                        }
+                else:
+                    postoji = conn.execute(
+                        "select id_dodatne_usluge from dodatne_usluge where id_dodatne_usluge = %s",
+                        (id_usluge,),
+                    ).fetchone()
+                    if postoji is None and (not naziv or not naziv.strip()):
+                        return {
+                            "error": "los_zahtjev",
+                            "detail": "Odabrana usluga ne postoji.",
+                        }
+
+            for stavka_opreme in new_model.get("equipment", []):
+                id_opreme = stavka_opreme.get("id_opreme")
+                naziv = stavka_opreme.get("naziv")
+                if id_opreme is None:
+                    if not naziv or not naziv.strip():
+                        return {
+                            "error": "los_zahtjev",
+                            "detail": "Oprema mora imati id ili naziv.",
+                        }
+                else:
+                    postoji = conn.execute(
+                        "select id_opreme from oprema where id_opreme = %s",
+                        (id_opreme,),
+                    ).fetchone()
+                    if postoji is None and (not naziv or not naziv.strip()):
+                        return {
+                            "error": "los_zahtjev",
+                            "detail": "Odabrana oprema ne postoji.",
+                        }
+
             model_row = conn.execute(
                 """
                 insert into model (kategorija, tip, proizvodjac, model, kapacitet, broj_kabina)

@@ -2,32 +2,51 @@ from datetime import date, timedelta
 
 import json
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+
 from storage_service import MAX_PHOTO_BYTES, MAX_UPLOAD_BYTES, validate_photo
 
 from repositories import fleet
 
 from datetime import time
-from pydantic import BaseModel, Field
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    UploadFile,
+)
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, model_validator
+from repositories.users import provjeri_ulogu
 
 
 class ModelServiceItem(BaseModel):
     id_dodatne_usluge: int | None = None
-    naziv: str = Field(..., min_length=1, max_length=150)
+    naziv: str | None = Field(default=None, min_length=1, max_length=150)
     cijena: float = Field(..., ge=0)
 
-
-class ModelServicesUpdate(BaseModel):
-    services: list[ModelServiceItem]
+    @model_validator(mode="after")
+    def id_ili_naziv(self):
+        if self.id_dodatne_usluge is None:
+            if not (self.naziv and self.naziv.strip()):
+                raise ValueError("Usluga mora imati id ili naziv.")
+        return self
 
 
 class ModelEquipmentItem(BaseModel):
     id_opreme: int | None = None
-    naziv: str = Field(..., min_length=1, max_length=150)
+    naziv: str | None = Field(default=None, min_length=1, max_length=150)
 
-
-class ModelEquipmentUpdate(BaseModel):
-    equipment: list[ModelEquipmentItem]
+    @model_validator(mode="after")
+    def id_ili_naziv(self):
+        if self.id_opreme is None:
+            if not (self.naziv and self.naziv.strip()):
+                raise ValueError("Oprema mora imati id ili naziv.")
+        return self
 
 
 class BoatPatchUpdate(BaseModel):
@@ -39,6 +58,36 @@ class BoatPatchUpdate(BaseModel):
     vrijeme_preuzimanja: time | None = None
     vrijeme_povratka: time | None = None
 
+
+class NewBoatModel(BaseModel):
+    kategorija: str = Field(min_length=1)
+    tip: str | None = Field(default=None, max_length=150)
+    proizvodjac: str = Field(min_length=1, max_length=150)
+    model: str = Field(min_length=1, max_length=150)
+    kapacitet: int = Field(ge=1)
+    broj_kabina: int = Field(default=0, ge=0)
+    equipment: list[ModelEquipmentItem] = Field(default_factory=list)
+    services: list[ModelServiceItem] = Field(default_factory=list)
+
+
+class BoatCreatePayload(BaseModel):
+    naziv: str = Field(min_length=1, max_length=150)
+    cijena_dan: float = Field(ge=0)
+    godina_proizvodnje: int = Field(ge=1900, le=2100)
+    id_luka: int
+    id_model: int | None = None
+    new_model: NewBoatModel | None = None
+    vrijeme_preuzimanja: time | None = None
+    vrijeme_povratka: time | None = None
+    aktivan: bool = True
+
+    @model_validator(mode="after")
+    def model_ili_novi_model(self):
+        if self.id_model is None and self.new_model is None:
+            raise ValueError("Potrebno je poslati id_model ili new_model.")
+        return self
+
+ADMIN = [Depends(provjeri_ulogu("admin"))]
 
 router = APIRouter(prefix="/api")
 
@@ -120,30 +169,44 @@ def services():
     return fleet.get_services()
 
 
-@router.get("/models")
+@router.get("/models", dependencies=ADMIN)
 def list_models():
     return fleet.get_models()
 
 
-@router.put("/models/{id_model}/services")
-def replace_model_services(id_model: int, payload: ModelServicesUpdate):
-    items = [s.model_dump() for s in payload.services]
+@router.put("/models/{id_model}/services", dependencies=ADMIN)
+def replace_model_services(
+    id_model: int,
+    payload: list[ModelServiceItem],
+):
+    items = [s.model_dump() for s in payload]
     result = fleet.update_model_services(id_model, items)
+
     if result is None:
         raise HTTPException(status_code=404, detail="Model ne postoji.")
+    if isinstance(result, dict) and result.get("error") == "los_zahtjev":
+        raise HTTPException(status_code=400, detail=result["detail"])
+
     return result
 
 
-@router.put("/models/{id_model}/equipment")
-def replace_model_equipment(id_model: int, payload: ModelEquipmentUpdate):
-    items = [e.model_dump() for e in payload.equipment]
+@router.put("/models/{id_model}/equipment", dependencies=ADMIN)
+def replace_model_equipment(
+    id_model: int,
+    payload: list[ModelEquipmentItem],
+):
+    items = [e.model_dump() for e in payload]
     result = fleet.update_model_equipment(id_model, items)
+
     if result is None:
         raise HTTPException(status_code=404, detail="Model ne postoji.")
+    if isinstance(result, dict) and result.get("error") == "los_zahtjev":
+        raise HTTPException(status_code=400, detail=result["detail"])
+
     return result
 
 
-@router.patch("/boats/{id_brod}")
+@router.patch("/boats/{id_brod}", dependencies=ADMIN)
 def patch_boat(id_brod: int, payload: BoatPatchUpdate):
     updates = payload.model_dump(exclude_unset=True)
     result = fleet.update_boat_admin(id_brod, updates)
@@ -152,19 +215,19 @@ def patch_boat(id_brod: int, payload: BoatPatchUpdate):
         raise HTTPException(status_code=404, detail="Plovilo ne postoji.")
     if result.get("error") == "los_zahtjev":
         raise HTTPException(status_code=400, detail=result["detail"])
+    
     if result.get("error") == "sukob":
-        raise HTTPException(
+        return JSONResponse(
             status_code=409,
-            detail={
-                "message": "Plovilo nije moguće urediti jer postoje pogođene rezervacije.",
-                "reservations": result["reservations"],
-            },
+            content=jsonable_encoder({
+                "rezervacije": result["reservations"],
+            }),
         )
 
     return result["boat"]
 
 
-@router.post("/boats")
+@router.post("/boats", dependencies=ADMIN)
 def create_boat_endpoint(
     payload: str = Form(...),
     files: list[UploadFile] = File(default=[]),
@@ -175,24 +238,29 @@ def create_boat_endpoint(
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Neispravni podaci: {exc}")
 
+    if not files:
+        raise HTTPException(
+            status_code=400,
+            detail="Potrebna je barem jedna fotografija plovila.",
+        )
+
     photo_contents: list[bytes] = []
-    if files:
-        if len(files) > 10:
-            raise HTTPException(status_code=400, detail="Najviše 10 fotografija je dozvoljeno.")
-        total = 0
-        for file in files:
-            data = file.file.read(MAX_PHOTO_BYTES + 1)
-            validate_photo(data)
-            total += len(data)
-            if total > MAX_UPLOAD_BYTES:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.",
-                )
-            photo_contents.append(data)
+    if len(files) > 10:
+        raise HTTPException(status_code=400, detail="Najviše 10 fotografija je dozvoljeno.")
+    total = 0
+    for file in files:
+        data = file.file.read(MAX_PHOTO_BYTES + 1)
+        validate_photo(data)
+        total += len(data)
+        if total > MAX_UPLOAD_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail="Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.",
+            )
+        photo_contents.append(data)
 
     result = fleet.create_boat_admin(parsed.model_dump(), photo_contents=photo_contents)
     if result.get("error") == "los_zahtjev":
         raise HTTPException(status_code=400, detail=result["detail"])
 
-    return result["boat"]
+    return {"id_brod": result["boat"]["basics"]["id_brod"]}
