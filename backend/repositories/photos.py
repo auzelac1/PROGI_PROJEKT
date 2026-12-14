@@ -34,6 +34,25 @@ def add_photos(conn, id_brod, files):
                 pass
         raise
 
+def set_cover_photo(id_brod, photo_url):
+    with get_connection() as conn:
+        lock_boat(conn, id_brod)
+        photos = get_photos(conn, id_brod)
+        odabrana = next((photo for photo in photos if photo["url_foto"] == photo_url), None)
+        if odabrana is None:
+            raise HTTPException(404, "Fotografija ne pripada ovom plovilu.")
+        prva = photos[0]
+        # vec je ista
+        if prva["url_foto"] == photo_url:
+            return photos
+
+        # zamijeni se tadasnja cover slika s novo izabranom
+        azuriraj = "UPDATE fotografija SET redoslijed = %s WHERE id_brod = %s AND url_foto = %s"
+        conn.execute(azuriraj, (-1, id_brod, photo_url))
+        conn.execute(azuriraj, (odabrana["redoslijed"], id_brod, prva["url_foto"]))
+        conn.execute(azuriraj, (prva["redoslijed"], id_brod, photo_url))
+        return get_photos(conn, id_brod)
+
 def remove_photo(id_brod, photo_url):
     with get_connection() as conn:
         lock_boat(conn, id_brod)

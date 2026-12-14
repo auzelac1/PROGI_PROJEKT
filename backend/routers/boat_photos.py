@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Body, Depends, File, HTTPException, UploadFile
+from db import get_connection
 from repositories import photos
 from repositories.users import provjeri_ulogu
 from storage_service import MAX_PHOTO_BYTES, MAX_UPLOAD_BYTES, validate_photo
@@ -18,7 +19,13 @@ def upload_photos(id_brod: int, files: list[UploadFile] = File(...)):
         if total > MAX_UPLOAD_BYTES:
             raise HTTPException(400, "Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.")
         contents.append(data)
-    return {"photos": photos.add_photos(id_brod, contents)}
+    # Tonko: prosljedivanje conn posto su se promijenili arg funkcije
+    with get_connection() as conn:
+        return {"photos": photos.add_photos(conn, id_brod, contents)}
+
+@router.patch("/{id_brod}/photos/cover")
+def set_cover(id_brod: int, url_foto: str = Body(..., embed=True)):
+    return {"photos": photos.set_cover_photo(id_brod, url_foto)}
 
 @router.delete("/{id_brod}/photos")
 def delete_photo(id_brod: int, url_foto: str):
