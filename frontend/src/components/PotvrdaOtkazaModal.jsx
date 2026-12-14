@@ -15,9 +15,9 @@ export default function PotvrdaOtkazaModal({
   onOdustani
 }) {
   return (
-    <Modal show={otvoren} onHide={onOdustani} centered className='modal-danger poppins'>
+    <Modal show={otvoren} onHide={onOdustani} centered contentClassName='pregled'>
       <Modal.Header closeButton>
-        <Modal.Title className='fs-4 text-white'>{naslov}</Modal.Title>
+        <Modal.Title as='h2' className='h4'>{naslov}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         {promijenjeno && (
