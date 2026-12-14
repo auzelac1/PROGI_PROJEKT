@@ -79,28 +79,6 @@ class BoatCreatePayload(BaseModel): #TODO: Provjera pravila
     vrijeme_povratka: time 
     aktivan: bool = True
 
-class NewBoatModel(BaseModel):
-    kategorija: str = Field(min_length=1)
-    tip: str | None = Field(default=None, max_length=150)
-    proizvodjac: str = Field(min_length=1, max_length=150)
-    model: str = Field(min_length=1, max_length=150)
-    kapacitet: int = Field(ge=1)
-    broj_kabina: int = Field(default=0, ge=0)
-    equipment: list[ModelEquipmentItem] = Field(default_factory=list)
-    services: list[ModelServiceItem] = Field(default_factory=list)
-
-
-class BoatCreatePayload(BaseModel):
-    naziv: str = Field(min_length=1, max_length=150)
-    cijena_dan: float = Field(ge=0)
-    godina_proizvodnje: int = Field(ge=1900, le=2100)
-    id_luka: int
-    id_model: int | None = None
-    new_model: NewBoatModel | None = None
-    vrijeme_preuzimanja: time | None = None
-    vrijeme_povratka: time | None = None
-    aktivan: bool = True
-
     @model_validator(mode="after")
     def model_ili_novi_model(self):
         if self.id_model is None and self.new_model is None:
@@ -283,4 +261,4 @@ def create_boat_endpoint(
     if result.get("error") == "los_zahtjev":
         raise HTTPException(status_code=400, detail=result["detail"])
 
-    return {"id_brod": result["boat"]["basics"]["id_brod"]}
+    return result["boat"]
