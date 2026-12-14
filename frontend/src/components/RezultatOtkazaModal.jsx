@@ -34,9 +34,9 @@ export default function RezultatOtkazaModal({
   }
 
   return (
-    <Modal show={otvoren} onHide={onZatvori} centered className='modal-danger poppins'>
+    <Modal show={otvoren} onHide={onZatvori} centered contentClassName='pregled'>
       <Modal.Header closeButton>
-        <Modal.Title className='fs-4 text-white'>Rezultat otkaza</Modal.Title>
+        <Modal.Title as='h2' className='h4'>Rezultat otkaza</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         {popis.length === 0 ? (

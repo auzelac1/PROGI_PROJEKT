@@ -105,6 +105,13 @@ export function deletePhoto(id, urlFoto) {
     }, 'Fotografija nije obrisana.');
 }
 
+export function setCoverPhoto(id, urlFoto) {
+    return adminZahtjev('/boats/' + id + '/photos/cover', {
+        method: 'PATCH',
+        body: JSON.stringify({ url_foto: urlFoto })
+    }, 'Naslovna fotografija nije postavljena.');
+}
+
 export function sendCancellationEmail(rezervacije, razlog) {
     return adminZahtjev('/reservations/cancellation-email', {
         method: 'POST',

@@ -30,7 +30,10 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
 
   const dodajIzPopisa = () => {
     const stavka = ponuda.find((p) => String(p[idKey]) === odabrano);
-    if (!stavka) return;
+    if (!stavka) {
+      prikaziGresku('Odaberite stavku iz popisa.');
+      return;
+    }
     if (!cijenaJeIspravna()) {
       prikaziGresku('Unesite cijenu usluge.');
       return;
@@ -109,43 +112,50 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
         ))}
       </ul>
 
-      <div className='border rounded p-3'>
+      <div className='border rounded-4 p-3'>
         <div className='row g-2 align-items-end'>
           <div className='col-md-6'>
-            <label className='form-label small'>Iz popisa</label>
-            <select
-              className='form-select'
-              value={odabrano}
-              onChange={(e) => setOdabrano(e.target.value)}
-            >
-              <option value=''>Odaberite…</option>
-              {slobodne.map((p) => (
-                <option key={p[idKey]} value={p[idKey]}>
-                  {p.naziv}
-                </option>
-              ))}
-            </select>
+            <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Iz popisa</label>
+            <div className='input-group border rounded-3 p-1 bg-light'>
+              <select
+                className='form-select border-0 bg-transparent shadow-none px-1'
+                value={odabrano}
+                onChange={(e) => setOdabrano(e.target.value)}
+              >
+                <option value=''>Odaberite…</option>
+                {slobodne.map((p) => (
+                  <option key={p[idKey]} value={p[idKey]}>
+                    {p.naziv}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className='col-md-6'>
-            <label className='form-label small'>Novi naziv</label>
-            <input
-              type='text'
-              className='form-control'
-              value={noviNaziv}
-              onChange={(e) => setNoviNaziv(e.target.value)}
-            />
+            <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Novi naziv</label>
+            <div className='input-group border rounded-3 p-1 bg-light'>
+              <input
+                type='text'
+                className='form-control border-0 bg-transparent shadow-none px-1'
+                placeholder={jeUsluga ? 'npr. Ronilačka oprema' : 'npr. Klima uređaj'}
+                value={noviNaziv}
+                onChange={(e) => setNoviNaziv(e.target.value)}
+              />
+            </div>
           </div>
           {jeUsluga && (
             <div className='col-md-4'>
-              <label className='form-label small'>Cijena (€)</label>
-              <input
-                type='number'
-                min='0'
-                step='10'
-                className='form-control'
-                value={novaCijena}
-                onChange={(e) => setNovaCijena(e.target.value)}
-              />
+              <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Cijena (€)</label>
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  type='number'
+                  min='0'
+                  step='10'
+                  className='form-control border-0 bg-transparent shadow-none px-1'
+                  value={novaCijena}
+                  onChange={(e) => setNovaCijena(e.target.value)}
+                />
+              </div>
             </div>
           )}
           <div className='col-12 d-flex gap-2'>
@@ -153,15 +163,13 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
               type='button'
               className='btn btn-primary btn-sm'
               onClick={dodajIzPopisa}
-              disabled={odabrano === ''}
             >
               Dodaj iz popisa
             </button>
             <button
               type='button'
-              className='btn btn-outline-primary btn-sm'
+              className='btn btn-outline-secondary back-link btn-sm'
               onClick={dodajNovu}
-              disabled={noviNaziv.trim() === ''}
             >
               Dodaj novu
             </button>
