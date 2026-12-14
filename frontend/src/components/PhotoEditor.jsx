@@ -1,4 +1,4 @@
-import { deletePhoto, uploadPhotos } from '../services/adminFleetServices';
+import { deletePhoto, setCoverPhoto, uploadPhotos } from '../services/adminFleetServices';
 import Alert from './Alert';
 import { useState } from 'react';
 
@@ -119,6 +119,25 @@ export default function PhotoEditor({
     }
   };
 
+    const postaviNaslovnu = async (index) => {
+    setGreska('');
+    if (!postojece) {
+      const nove = [...datoteke];
+      [nove[0], nove[index]] = [nove[index], nove[0]];
+      onDatoteke(nove);
+      return;
+    }
+    setRadi(true);
+    try {
+      const odgovor = await setCoverPhoto(idBrod, fotografije[index].url_foto);
+      onFotografije(odgovor.photos);
+    } catch (err) {
+      prikaziGresku(poruka(err));
+    } finally {
+      setRadi(false);
+    }
+  };
+
   return (
     <div>
       {stavke.length === 0 && <p className='text-muted'>Nema fotografija.</p>}
@@ -134,7 +153,17 @@ export default function PhotoEditor({
               />
               <div className='card-body p-2'>
                 {i === 0 && <span className='badge text-bg-primary mb-2'>Naslovna</span>}
-                <div className='d-flex'>
+                <div className='d-flex flex-wrap gap-1'>
+                  {i !== 0 && (
+                    <button
+                      type='button'
+                      className='btn btn-outline-primary btn-sm'
+                      disabled={radi}
+                      onClick={() => postaviNaslovnu(i)}
+                    >
+                      Postavi kao naslovnu
+                    </button>
+                  )}
                   <button
                     type='button'
                     className='btn btn-outline-danger btn-sm ms-auto'
