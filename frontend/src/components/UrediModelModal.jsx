@@ -73,28 +73,30 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
   };
 
   return (
-    <Modal show onHide={onZatvori} centered size='lg' className='poppins'>
+    <Modal show onHide={onZatvori} centered size='lg' contentClassName='pregled'>
       <Modal.Header closeButton>
-        <Modal.Title className='fs-4'>{naslov}</Modal.Title>
+        <Modal.Title as='h2' className='h4'>{naslov}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
         {ucitavanje && <p>Učitavanje…</p>}
         {greska && <Alert key={greskaPokusaj} focusOnMount alertType="danger" alertText={greska} onClose={() => setGreska('')} />}
         {!ucitavanje && (
           <>
-            <label className='form-label fw-bold'>Model</label>
-            <select
-              className='form-select mb-3'
-              value={odabrano}
-              onChange={(e) => odaberiModel(e.target.value)}
-            >
-              <option value=''>Odaberite model…</option>
-              {modeli.map((m) => (
-                <option key={m.id_model} value={m.id_model}>
-                  {m.proizvodjac} {m.model}
-                </option>
-              ))}
-            </select>
+            <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Model</label>
+            <div className='input-group border rounded-3 p-1 bg-light mb-3'>
+              <select
+                className='form-select border-0 bg-transparent shadow-none px-1'
+                value={odabrano}
+                onChange={(e) => odaberiModel(e.target.value)}
+              >
+                <option value=''>Odaberite model…</option>
+                {modeli.map((m) => (
+                  <option key={m.id_model} value={m.id_model}>
+                    {m.proizvodjac} {m.model}
+                  </option>
+                ))}
+              </select>
+            </div>
             {odabrano !== '' && (
               <ModelStavkeEditor
                 vrsta={vrsta}
@@ -109,7 +111,7 @@ export default function UrediModelModal({ vrsta, onSpremljeno, onZatvori }) {
       <Modal.Footer>
         <button
           type='button'
-          className='btn btn-outline-secondary fw-bold px-4'
+          className='btn btn-outline-secondary back-link'
           onClick={onZatvori}
           disabled={radi}
         >
