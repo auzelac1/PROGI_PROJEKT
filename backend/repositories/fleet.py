@@ -147,9 +147,12 @@ def search_boats(date_from=None, date_to=None, num_of_people=None, port=None, ca
 
 
 def admin_search_boats(num_of_people=None, port=None, category=None,
-                       id_brod=None, naziv=None, status="aktivan"):
+                       id_brod=None, naziv=None, status="aktivan", max_price=None, min_cabins=None, equipment=None, services=None):
     params = {"br_osoba": num_of_people, "luka": port, "kategorija": category,
-              "id_brod": id_brod, "naziv": naziv, "status": status}
+            "id_brod": id_brod, "naziv": naziv, "status": status,
+            "max_cijena": max_price, "min_kabina": min_cabins,
+            "oprema": list(set(equipment)) if equipment else None,
+            "usluge": list(set(services)) if services else None}
     with get_connection() as conn:
         rows = conn.execute("""
             select b.id_brod, b.naziv, b.cijena_dan, b.godina_proizvodnje, b.aktivan,
@@ -166,6 +169,21 @@ def admin_search_boats(num_of_people=None, port=None, category=None,
               and (%(br_osoba)s::int is null or m.kapacitet >= %(br_osoba)s)
               and (%(id_brod)s::bigint is null or b.id_brod = %(id_brod)s)
               and (%(naziv)s::text is null or b.naziv ilike '%%' || %(naziv)s || '%%')
+              and (%(max_cijena)s::numeric is null or b.cijena_dan <= %(max_cijena)s)
+              and (%(min_kabina)s::int is null or m.broj_kabina >= %(min_kabina)s)
+              and (%(oprema)s::bigint[] is null or b.id_model in(
+                                select id_model from model_oprema
+                                where id_opreme = any(%(oprema)s::bigint[])
+                                group by id_model
+                                having count(*) = cardinality(%(oprema)s::bigint[])
+                    ))
+              and (%(usluge)s::bigint[] is null or b.id_model in(
+                                select id_model from model_usluge
+                                where id_dodatne_usluge = any(%(usluge)s::bigint[])
+                                group by id_model
+                                having count(*) = cardinality(%(usluge)s::bigint[])
+                    ))
+
             order by b.id_brod
         """, params).fetchall()
 

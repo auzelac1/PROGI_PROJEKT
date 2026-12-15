@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, PositiveInt
@@ -29,7 +29,11 @@ def admin_boats(
     id_brod: int | None = None,
     naziv: str | None = None,
     status: str = "aktivan",
-):
+    max_price: float | None = None,
+    min_cabins: int | None = None,
+    equipment: list[int] | None = Query(None), 
+    services: list[int] | None = Query(None)):
+
     if category is not None and category not in fleet.get_categories():
         raise HTTPException(status_code=400, detail="Nepoznata kategorija.")
     if num_of_people is not None and num_of_people < 1:
@@ -38,6 +42,10 @@ def admin_boats(
         raise HTTPException(status_code=400, detail="Status mora biti aktivan, neaktivan ili svi.")
     if naziv is not None:
         naziv = naziv.strip() or None
+    if max_price is not None and max_price < 0:
+        raise HTTPException(status_code=400, detail="Cijena ne smije biti negativna.")
+    if min_cabins is not None and min_cabins < 0:
+        raise HTTPException(status_code=400, detail="Broj kabina ne smije biti negativan.")
 
     return fleet.admin_search_boats(
         num_of_people=num_of_people,
@@ -46,6 +54,10 @@ def admin_boats(
         id_brod=id_brod,
         naziv=naziv,
         status=status,
+        max_price=max_price,
+        min_cabins=min_cabins,
+        equipment=equipment,
+        services=services,
     )
     
 class NedostupnostZahtjev(BaseModel):
