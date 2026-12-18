@@ -9,7 +9,7 @@ Admin upravlja plovilima, opremom i dodatnim uslugama modela, fotografijama i ra
 - **Promjena matične luke** odbija se ako plovilo ima buduće potvrđene rezervacije ili rezervacije u tijeku (O-13).
 - **Nedostupnost i deaktivacija:** ako u razdoblju postoje rezervacije, aplikacija ih prikaže, a admin jednim klikom potvrđuje otkaz svih. Bez potvrde ništa se ne sprema. Otkaz potvrđenih, brisanje rezervacija u tijeku i upis nedostupnosti ili deaktivacije idu u **jednoj transakciji**. Ako se popis pogođenih rezervacija u međuvremenu promijenio, traži se nova potvrda.
 - **E-pošta** se šalje tek nakon uspješnog spremanja. Klijenti kojima obavijest nije poslana prikazuju se adminu (ime, e-pošta, telefon) uz gumb „Pošalji ponovno”; ništa se ne pohranjuje (O-15).
-- **Fotografije** se učitavaju s računala u Supabase Storage. Admin ih dodaje, mijenja im redoslijed (prva je naslovna) i briše; zadnja se ne može obrisati.
+- **Fotografije** se učitavaju s računala u Supabase Storage. Admin ih dodaje, briše (zadnja se ne može obrisati) i odabire naslovnu („Postavi kao naslovnu”); redoslijed ostalih se ne mijenja (O-16).
 - **„Dodaj plovilo”** je zasebna stranica; bira se postojeći model ili se radi novi. Novo plovilo odmah je aktivno.
 
 ## Dogovor o rutama
@@ -60,14 +60,30 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 - [x] **Ključevi**: pružatelj e-pošte (Gmail SMTP izabran) i servisni ključ za Supabase Storage u `backend/.env.example` (bez vrijednosti) i u postavke na Vercelu.
 - [x] **Modul za e-poštu**, `backend/email_service.py`: funkcija za slanje obavijesti o otkazu više klijenata odjednom preko jedne SMTP veze, koja vraća kome slanje nije uspjelo. Isti modul kasnije koriste UC-003 i F-4.2.
 - [x] `POST /api/reservations/cancellation-email`.
-- [x] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload, brisanje i redoslijed. Tablica ima `unique (id_brod, redoslijed)`, pa se kod promjene redoslijeda prvo postave privremene vrijednosti (npr. negativne), a tek onda konačne.
-- [ ] `pytest` testovi za nove rute: `401`/`403` bez prijave ili za neadmina, `409` za pogođene rezervacije, O-13, zadnja fotografija. Kasnije ce biti implemetirano.
+- [x] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload i brisanje.
+- [ ] Ručna provjera cijele aplikacije kad je sve gotovo: sve stranice sa svim ulogama, prijava pronađenih grešaka (upute u `ispravi_tonko.md`). Automatske testove (`pytest`) zasad ne radimo.
+
+**Dodano 14. 12. 2026:**
+
+- [x] **Greška: dodavanje fotografija na postojeće plovilo vraća `500`.** *(Riješeno, `8b8eadf`.)* U commitu `1f4a80a` (dodavanje plovila) `photos.add_photos` dobio je prvi parametar `conn`, a `routers/boat_photos.py` ga i dalje zove kao `photos.add_photos(id_brod, contents)`. Popravak u ruti:
+  ```python
+  from db import get_connection
+
+  with get_connection() as conn:
+      return {"photos": photos.add_photos(conn, id_brod, contents)}
+  ```
+  `with` potvrđuje transakciju na kraju, a kod greške je poništava. Provjeriti upload u Swaggeru i preko „Uredi fotografije” na stranici plovila.
+- [x] **Naslovna fotografija (O-16):** *(Riješeno, `8b8eadf`.)* `PATCH /api/boats/{id}/photos/cover` s tijelom `{"url_foto": "..."}`, u `boat_photos.py` (provjera admina je već na cijelom routeru), a logika u `repositories/photos.py`:
+  - zaključati plovilo (`lock_boat`), provjeriti da fotografija pripada plovilu (inače `404`);
+  - ako je već prva, samo vratiti popis;
+  - inače zamijeniti redoslijed odabrane i dosadašnje prve. Zbog `unique (id_brod, redoslijed)` u tri koraka: odabranoj privremeno `-1`, dosadašnjoj prvoj stari redoslijed odabrane, odabranoj redoslijed prve;
+  - vratiti `{"photos": [...]}`, kao upload i brisanje.
 
 ## Frontend — Luka Martinić
 
 **Prerađuje:**
 
-- [ ] `pages/Fleet.jsx` → stranica `/fleet` (katalog flote). Mrežu `BoatCard` i `FleetContext` zamijeniti rasporedom iz `pages/PlovilaPage.jsx`: `SearchBar` u admin načinu, `DodatniFilteri` i mreža `ShipCard`. Filtri se čitaju iz adrese, podaci iz `GET /api/admin/boats`. Zadržati brojač aktivnih i neaktivnih plovila i poruke (`Alert`). Gumbi „Uredi usluge za model”, „Uredi opremu za model” i „Dodaj plovilo” (vodi na `/fleet/novo`). Naslov „Flota” umjesto „Katalog plovila”. *Prije prerade proći kod s Ianom Vrbaslijom, autorom `Fleet.jsx`.*
+- [ ] `pages/Fleet.jsx` → stranica `/fleet` (katalog flote). Mrežu `BoatCard` i `FleetContext` zamijeniti rasporedom iz `pages/PlovilaPage.jsx`: `SearchBar` u admin načinu, `DodatniFilteri` i mreža `ShipCard`. Filtri se čitaju iz adrese, podaci iz `GET /api/admin/boats`. Zadržati poruke (`Alert`); brojača aktivnih i neaktivnih plovila nema (odluka 15. 12.). Gumbi „Uredi usluge za model”, „Uredi opremu za model” i „Dodaj plovilo” (vodi na `/fleet/novo`). Naslov „Flota” umjesto „Katalog plovila”. *Prije prerade proći kod s Ianom Vrbaslijom, autorom `Fleet.jsx`.*
 - [ ] `components/SearchBar.jsx`: prop `admin`. U admin načinu nema datuma, „Gosti” postaje „Kapacitet”, dodaju se polja za oznaku i naziv plovila te izbornik statusa (aktivna / neaktivna / sva, zadano aktivna). „Pretraži” sada uvijek vodi na `/plovila?…`; u admin načinu mora ostati na `/fleet`. Javni izgled ostaje isti.
 - [ ] `components/ShipCard.jsx`: prop `admin` za prikaz oznake plovila i oznake „Neaktivno”. Javni izgled ostaje isti.
 - [ ] `components/DodatniFilteri.jsx`: provjeriti da radi na `/fleet`; obrisati zakomentirani stari blok na dnu datoteke.
@@ -83,7 +99,14 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 - [ ] `components/UrediModelModal.jsx`: prozor s odabirom modela i `ModelStavkeEditor`, „Spremi” i „Odbaci”; jedan prozor s parametrom za usluge ili opremu.
 - [ ] `components/PotvrdaOtkazaModal.jsx`: popis pogođenih rezervacija, „Potvrdi otkaz svih” i „Odustani”. Ako backend ponovno vrati `409`, prikazuje novi popis. *(Radi se prvo.)*
 - [ ] `components/RezultatOtkazaModal.jsx`: poruka o uspjehu ili popis klijenata kojima obavijest nije poslana (ime, e-pošta, telefon), gumb „Pošalji ponovno”; ako ni to ne uspije, poruka „Slanje e-pošte trenutačno nije moguće. Nazovite klijente.” *(Radi se prvo.)*
-- [ ] `components/PhotoEditor.jsx`: sličice, dodavanje s računala, promjena redoslijeda, brisanje (zadnja se ne može obrisati). Dva načina: na postojećem plovilu odmah zove rute za fotografije, a u obrascu novog plovila samo skuplja datoteke. *(Radi se prvo.)*
+- [x] `components/PhotoEditor.jsx`: sličice, dodavanje s računala, brisanje (zadnja se ne može obrisati), „Postavi kao naslovnu”. Dva načina: na postojećem plovilu odmah zove rute za fotografije, a u obrascu novog plovila samo skuplja datoteke. *(Radi se prvo.)*
+
+**Dodano 14. 12. 2026:**
+
+- [x] **„Postavi kao naslovnu” u `PhotoEditor` (O-16):** gumb na svakoj sličici osim naslovne; ne prikazuje se ako je samo jedna fotografija. (PR #15)
+  - Na postojećem plovilu zove novu funkciju `setCoverPhoto(id, urlFoto)` u `adminFleetServices.js` (`PATCH /boats/{id}/photos/cover`, tijelo `{ url_foto }`) i prikaže popis koji vrati backend. Ruta radi Tonko.
+  - U obrascu novog plovila (`NovoPlovilo`) samo premjesti odabranu datoteku na prvo mjesto u popisu; backend sprema fotografije redom kojim su poslane.
+- [x] **Sitnica u `ModelStavkeEditor`:** gumb „Dodaj novu” onemogućen je dok je polje „Novi naziv” prazno, pa izgleda kao da ne radi. Dodati kratku uputu ispod polja (npr. „Upišite naziv nove usluge / opreme”) ili ostaviti gumb uključen i na klik prikazati postojeću poruku „Unesite naziv.”. (PR #15)
 
 ## Frontend — Ana Bartulović
 
@@ -122,7 +145,7 @@ Isti broj znači da se može raditi istodobno.
 | :---: | :--- | :--- | :--- |
 | 1 | [x] Baza | testne rezervacije `003_test_rezervacije.sql` | **Ana Uzelac** |
 | 1 | Backend | pogođene rezervacije, admin popis i detalji plovila, nedostupnost, deaktivacija | **Nikolina Žderić** |
-| 1 | Backend, devops | ključevi, modul za e-poštu, ponovno slanje, fotografije, testovi | **Tonko Buncuga** |
+| 1 | Backend, devops | ključevi, modul za e-poštu, ponovno slanje, fotografije, ručna provjera aplikacije | **Tonko Buncuga** |
 | 2 | Backend | modeli (usluge, oprema), uređivanje plovila s O-13, novo plovilo | **Antonija Gudelj** |
 | 1 | Frontend | `/fleet`, `SearchBar` i `ShipCard` u admin načinu, rute, `adminFleetServices.js`, `ModelStavkeEditor`, prozori za usluge i opremu, potvrda otkaza, rezultat otkaza, `PhotoEditor` | **Luka Martinić** |
 | 2 | Frontend | `ShipDetailsPage` za admina, `NedostupnostModal`, deaktivacija | **Ana Bartulović** |

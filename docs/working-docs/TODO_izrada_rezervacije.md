@@ -8,30 +8,96 @@ Klijent odabire termin i broj osoba, klikom na „Nastavi” dobiva privremenu b
 - **Termin se bira u kalendaru** u kojem su zauzeti dani (potvrđene rezervacije, valjane blokade, nedostupnosti) precrtani. Datumi i broj osoba iz pretrage unaprijed su upisani.
 - **Granice:** preuzimanje najranije **sutra**, najam najviše **30 dana**, početak najkasnije **12 mjeseci** od danas. Datumi su uključivi (O-10); broj osoba od 1 do kapaciteta modela.
 - **Blokada traje 10 minuta** (F-3.2). Za to vrijeme klijent vidi odbrojavanje i gumb „Odustani”, koji blokadu odmah briše. Datumi i broj osoba su zaključani; za promjenu klijent odustaje i bira ponovno. Istekla blokada ne smeta nikome: upiti je zanemaruju, a briše se pri sljedećem „Nastavi” ili „Rezerviraj”.
-- **Jedna blokada po klijentu** (O-09). Blokada se veže uz račun, ne uz preglednik. Ako klijent ima valjanu blokadu za **drugo** plovilo (druga kartica, drugi preglednik, povratak preko NavBara), stranica rezervacije pri otvaranju nudi „Nastavi s njom” ili „Odustani i započni novu”. Za **isto** plovilo blokada se nastavlja bez pitanja. Odabrane usluge ne prelaze u drugi preglednik; klijent ih bira ponovno.
+- **Jedna blokada po klijentu** (O-09). Blokada se veže uz račun, ne uz preglednik. **„Rezerviraj” je uvijek nova rezervacija**, i na istom plovilu (npr. drugi termin). Dok klijent ima valjanu blokadu, nova se ne može započeti: stranica rezervacije otvorena preko „Rezerviraj” prikaže poruku „Imate rezervaciju u tijeku (plovilo, termin, preostalo vrijeme). Dovršite je ili odustanite od nje u Mojim rezervacijama.” i ne nudi odabir termina. (Odluka 17. 12.; zamjenjuje raniju „Nastavi s njom / Odustani i započni novu”.)
+- **Nastavak započete rezervacije** (druga kartica, drugi uređaj, nakon prijave) ide **samo preko Mojih rezervacija**, gumbom „Nastavi rezervaciju”. Aplikacija klijenta ne preusmjerava sama. Osvježavanje stranice za vrijeme blokade nastavlja je bez poruke. Odabrane usluge ne prelaze u drugi preglednik; klijent ih bira ponovno.
 - **Istodobnost (NF-01):** „Nastavi”, „Rezerviraj” i „Odustani” rade u jednoj transakciji koja prvo zaključa plovilo (`fleet.zakljucaj_brod`, `select … for update`), kao nedostupnost i deaktivacija. Zahtjevi za isto plovilo izvode se jedan za drugim (milisekunde), pa isti termin ne mogu dobiti dva klijenta.
 - **Cijena** = broj dana (povratak − preuzimanje + 1) × `cijena_dan` + odabrane usluge jednokratno (O-04). Računa je backend pri potvrdi iz trenutnog cjenika i sprema u `cijena_uk`; frontend prikazuje isti izračun samo informativno.
 - **Dodatne usluge** do potvrde su samo u pregledniku (`sessionStorage`), a u `rezervacija_usluga` upisuju se tek pri „Rezerviraj”.
 - **Pri potvrdi** se ponovno provjerava stanje: istekla blokada (4a), plovilo u međuvremenu nedostupno ili deaktivirano (4b; admin je pritom blokadu obrisao), rezervacija već potvrđena (drugi preglednik).
 - **E-pošta s potvrdom** (F-4.2) šalje se tek nakon spremanja. Ako ne uspije, rezervacija vrijedi, a klijent uz poruku o uspjehu vidi napomenu da potvrda nije poslana.
-- **Moje rezervacije** (F-4.1): valjana blokada na vrhu s „Nastavi rezervaciju”, zatim nadolazeće, prošle i otkazane rezervacije.
+- **Moje rezervacije** (F-4.1): valjana blokada na vrhu s „Nastavi rezervaciju” i „Odustani”, zatim nadolazeće, prošle i otkazane rezervacije.
 - Vremenska prognoza (F-10.1) i admin pregled svih rezervacija (F-6.1) **nisu** dio ovog kruga.
 
 ## Dogovor o rutama
 
-Nove klijentske rute idu u **novi** router `backend/routers/rezervacije.py` (prefiks `/api/reservations`), svaka sa `Depends(provjeri_ulogu("klijent"))`. U postojeći `routers/reservations.py` **ne dodavati** ništa: on je cijeli zaštićen za admina, pa bi klijent dobio `403`. Logika za bazu je u novom `backend/repositories/rezervacije.py`. Frontend uvijek šalje `Authorization: Bearer <token>`. Imena polja mogu se mijenjati, ali onda odmah javiti osobama koje ih koriste.
+Odluke 17. i 18. 12. Kostur je napravljen i backend se s njim pokreće: rute postoje, a funkcije koje još nisu napisane bacaju `NotImplementedError`.
 
-**Blokada** (odgovor više ruta): `{id_rezervacije, id_brod, naziv, datum_preuzimanja, datum_povratka, broj_osoba, istjece_u}`, gdje je `istjece_u` = `vrijeme_nastanak + 10 minuta` (računa baza; frontend iz njega računa odbrojavanje).
+**Datoteke:**
 
-| Ruta | Što radi | Backend |
+- `backend/routers/client_reservations.py`: klijentske rute (prefiks `/api/reservations`). Cijeli router je zaštićen sa `dependencies=[Depends(provjeri_ulogu("klijent"))]`. Ruta koja treba korisnika dobiva ga parametrom `user=Depends(dohvati_trenutnog_korisnika)`, a `uuid` čita kao `user["uuid"]`. `uuid` nikad ne dolazi iz putanje ni iz tijela.
+- `backend/repositories/client_reservations.py`: sva logika za bazu.
+- `backend/routers/admin_reservations.py` i `backend/repositories/admin_reservations.py`: Tonkova admin ruta `/cancellation-email` (prije `reservations.py`).
+
+**Pravila za rute i repozitorij:**
+
+- **Ruta** radi s HTTP-om: provjeri ono što ne treba bazu (`400`), pozove **jednu** funkciju repozitorija i njezin rezultat pretvori u odgovor. Ruta nikad ne otvara konekciju na bazu.
+- **Funkcija repozitorija** sama otvori konekciju (`with get_connection() as conn:`) i u njoj cijelu transakciju; manjim funkcijama predaje isti `conn`. Ne zna ništa o HTTP statusima, nego vraća **kod greške** (tekst, npr. `"unavailable"`):
+  - `insert_hold` i `confirm_hold` vraćaju **uvijek par**: `(podaci, None)` pri uspjehu ili `(None, "<kod>")` pri grešci;
+  - `delete_hold` vraća samo `None` (uspjeh) ili `"<kod>"`.
+- **Greške:** ruta za kod pronađe HTTP status u rječniku `ERROR_STATUS` (vrh `client_reservations.py`) i baci `HTTPException(status, kod)`. Frontend tada dobiva `{"detail": "<kod>"}` i po kodu bira poruku. Provjere bez baze (datumi, telefon) bacaju `HTTPException(400, "<poruka za korisnika>")`.
+- **Uspjeh:** status se zadaje u dekoratoru (`status_code=201` ili `204`), a funkcija vraća samo podatke. Bez `status_code` FastAPI vraća `200`.
+- **Imena polja** u odgovorima su na engleskom; upit ih daje preko `AS` (`r.id_rezervacije AS reservation_id` …). Ako se ime promijeni, odmah javiti osobama koje ga koriste.
+
+**Oblici podataka** (Pydantic klase u `client_reservations.py`):
+
+| Klasa | Polja | Gdje |
 | :--- | :--- | :--- |
-| `GET /api/reservations/current` | valjana blokada prijavljenog klijenta ili `null` | Ana Uzelac |
-| `POST /api/reservations` | „Nastavi”: tijelo `{id_brod, datum_preuzimanja, datum_povratka, broj_osoba}`; `201` i blokada; `400` s porukom (pravila datuma, kapacitet 2a, nema telefona); `404` plovilo ne postoji ili je neaktivno; `409 {razlog: "zauzeto"}` (2b); `409 {razlog: "postoji_blokada", blokada}` (O-09) | Nikolina |
-| `DELETE /api/reservations/{id}` | „Odustani”: briše klijentovu blokadu; `204`; `404` ako to nije njegova blokada „u tijeku” | Antonija |
-| `POST /api/reservations/{id}/confirm` | „Rezerviraj”: tijelo `{id_brod, datum_preuzimanja, datum_povratka, usluge: [id_dodatne_usluge, …]}`; `200 {rezervacija, mail_poslan}`; `400` usluga ne pripada modelu; `409 {razlog}` gdje je razlog `istekla`, `nedostupno`, `neaktivno` ili `potvrdena` | Antonija |
-| `GET /api/reservations/mine` | sve rezervacije klijenta: `id_rezervacije`, `status`, plovilo (`id_brod`, `naziv`, naslovna fotografija), luka (`ime_luka`), datumi s vremenima preuzimanja i povratka, `broj_osoba`, usluge (`naziv`, `cijena`), `cijena_uk`; za valjanu blokadu i `istjece_u` | Ana Uzelac |
+| `Hold` (blokada) | `reservation_id`, `ship_id`, `ship_name`, `start_date`, `end_date`, `num_of_people`, `expires` | odgovor `current` i `proceed` |
+| `MyReservation` | `reservation_id`, `status`, `expires` (samo za blokadu, inače `null`), `ship_id`, `ship_name`, `start_date`, `end_date`, `port_name`, `num_of_people`, `services` (lista **naziva** usluga), `pick_up_time`, `drop_off_time`, `final_price` (`null` za blokadu) | odgovor `mine` i `confirm` |
+| `HoldRequest` | `ship_id`, `start_date`, `end_date`, `num_of_people` | tijelo `proceed` |
+| `ConfirmRequest` | `reservation_id`, `ship_id`, `start_date`, `end_date`, `services` (lista **ID-jeva** usluga) | tijelo `confirm` |
 
-**Napomena za potvrdu:** tijelo nosi i plovilo i datume jer nedostupnost i deaktivacija **brišu** blokadu „u tijeku” (`fleet.otkazi_pogodjene`). Ako blokade više nema, backend iz tih podataka utvrđuje razlog: plovilo neaktivno → `neaktivno`; nedostupnost u terminu → `nedostupno`; inače → `istekla`. Postoji, ali starija od 10 minuta → obrisati je i vratiti `istekla`. Već potvrđena (isti klijent u drugom pregledniku) → `potvrdena`.
+`expires` = `vrijeme_nastanak + interval '10 minutes'`; računa ga baza, a frontend iz njega računa odbrojavanje. `MyReservation` sadrži sva polja `Hold`a pod istim imenima, pa komponenta za blokadu radi s oba oblika. Usluge na kartici rezervacije imaju samo naziv: cijena usluge nije spremljena uz rezervaciju, pa bi se nakon promjene cjenika prikazala nova cijena koja se ne slaže sa `final_price`.
+
+**Rute:**
+
+| Ruta | Što radi | Uspjeh | Greške | Backend |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET /api/reservations/current` | valjana blokada klijenta | `200` `Hold` ili `null` (nema blokade) | — | Ana Uzelac |
+| `POST /api/reservations/proceed` | „Nastavi”: tijelo `HoldRequest` | `201` `Hold` | `400` s porukom (datumi, telefon); `not_found`, `hold_exists`, `inactive`, `capacity_exceeded`, `unavailable` | Nikolina |
+| `POST /api/reservations/confirm` | „Rezerviraj”: tijelo `ConfirmRequest` | `200` `[MyReservation, mail_sent]` | `not_found`, `inactive`, `unavailable`, `expired`, `already_confirmed`, `invalid_service` | Antonija |
+| `DELETE /api/reservations/{reservation_id}` | „Odustani”: briše klijentovu blokadu | `204` bez tijela, i kad nema što obrisati | `already_confirmed` | Antonija |
+| `GET /api/reservations/mine` | potvrđene i otkazane rezervacije klijenta te njegova valjana blokada | `200` lista `MyReservation` (`[]` ako nema ništa) | — | Ana Uzelac |
+
+Odgovor potvrde je **lista od dva člana**: `data[0]` je rezervacija, `data[1]` je `mail_sent` (`true`/`false`). Kad je `false`, rezervacija vrijedi, a frontend uz poruku o uspjehu prikaže napomenu da potvrda e-poštom nije poslana.
+
+**Kodovi grešaka** (`ERROR_STATUS`). `400` znači da zahtjev nikad neće proći (treba promijeniti unos), a `409` da je zahtjev ispravan, ali se sukobljava s trenutnim stanjem u bazi.
+
+| Kod | Kad | HTTP | Rute |
+| :--- | :--- | :---: | :--- |
+| `not_found` | plovilo s tim ID-jem ne postoji (`fleet.zakljucaj_brod` vrati `False`; npr. ručno poslan zahtjev ili obrisano testno plovilo) | 404 | `proceed`, `confirm` |
+| `hold_exists` | klijent već ima valjanu blokadu, za bilo koje plovilo (O-09) | 409 | `proceed` |
+| `inactive` | plovilo povučeno iz flote | 409 | `proceed`, `confirm` |
+| `capacity_exceeded` | broj osoba veći od kapaciteta modela (2a) | 400 | `proceed` |
+| `unavailable` | termin se preklapa s potvrđenom rezervacijom, valjanom blokadom ili nedostupnošću (2b, 4b) | 409 | `proceed`, `confirm` |
+| `expired` | blokada je istekla ili je više nema (4a) | 409 | `confirm` |
+| `already_confirmed` | rezervacija je već potvrđena (isti klijent u drugoj kartici ili ponovljeni zahtjev) | 409 | `confirm`, `DELETE` |
+| `invalid_service` | odabrana usluga ne pripada modelu plovila | 400 | `confirm` |
+
+**Statusi uspjeha:**
+
+| Kod | Značenje | Rute |
+| :---: | :--- | :--- |
+| 200 | OK: uspjelo, odgovor nosi podatke | `GET current`, `GET mine`, `POST /confirm` |
+| 201 | Created: uspjelo i nastao je novi zapis | `POST /proceed` (nova blokada) |
+| 204 | No Content: uspjelo, odgovor nema tijela | `DELETE /{reservation_id}` („Odustani”) |
+
+**Zašto tijelo potvrde nosi plovilo i datume:** nedostupnost i deaktivacija **brišu** blokadu „u tijeku” (`fleet.otkazi_pogodjene`). Ako blokade više nema, backend samo iz tijela može utvrditi razlog. Ti podaci služe **samo** za to; kad blokada postoji, potvrđuje se ono što je u bazi.
+
+**Funkcije repozitorija** (`repositories/client_reservations.py`):
+
+| Funkcija | Vraća | Tko |
+| :--- | :--- | :--- |
+| `get_valid_hold(uuid, conn=None)` | redak `Hold` ili `None`; `conn` se predaje kad se zove unutar transakcije | Ana Uzelac (gotovo) |
+| `get_my_reservations(uuid)` | lista redaka `MyReservation` | Ana Uzelac (gotovo) |
+| `delete_expired_holds(conn)` | ništa | Ana Uzelac (gotovo) |
+| `insert_hold(uuid, ship_id, start_date, end_date, num_of_people)` | `(Hold, None)` ili `(None, kod)` | Nikolina |
+| `is_period_available(ship_id, start_date, end_date, conn)` | `True` / `False` | Nikolina |
+| `confirm_hold(uuid, reservation_id, services, ship_id, start_date, end_date)` | `(MyReservation, None)` ili `(None, kod)` | Antonija |
+| `calculate_price(ship_id, start_date, end_date, services, conn)` | iznos (`Decimal`) | Antonija |
+| `delete_hold(uuid, reservation_id)` | `None` ili kod | Antonija |
+
+Postojeće funkcije iz `repositories/fleet.py` koje se koriste: `zakljucaj_brod(id_brod, conn)` (vraća `False` ako brod ne postoji) i `preklapa_nedostupnost(id_brod, od, do, conn)`.
 
 **Postojeće rute koje se koriste:** `GET /api/boats/{id}` (podaci plovila, usluge s cijenama), `GET /api/boats/{id}/busy` (zauzeti dani za kalendar, godinu dana unaprijed), `PATCH /api/users/{uuid}` (klijent smije spremiti svoj telefon).
 
@@ -40,71 +106,86 @@ Nove klijentske rute idu u **novi** router `backend/routers/rezervacije.py` (pre
 | Komponenta | Prima | Vraća / javlja | Tko |
 | :--- | :--- | :--- | :--- |
 | `OdabirTermina` | `idBrod`, `kapacitet`, `pocetno` (`{od, do, brojOsoba}` iz adrese) | `onPromjena({od, do, brojOsoba})`, s `null` dok odabir nije ispravan | Ian |
-| `OdbrojavanjeBlokade` | `istjeceU` | `onOdustani()`, `onIsteklo()` | Ian |
-| `OdabirUsluga` | `usluge` (`[{id_dodatne_usluge, naziv, cijena}]`), `cijenaDan`, `brojDana`, `idRezervacije` | `onPromjena([id, …])`; sam čuva odabir u `sessionStorage` pod ključem `rezervacija-usluge-<idRezervacije>` i prikazuje sažetak cijene | Ana B. |
-| `BlokadaUTijeku` | `blokada` (oblik iz tablice ruta) | `onNastavi()`, `onOdustani()` | Ana B. |
+| `OdbrojavanjeBlokade` | `istjeceU` (vrijednost `expires` iz blokade) | `onOdustani()`, `onIsteklo()` | Ian |
+| `OdabirUsluga` | `usluge` (`[{id_dodatne_usluge, naziv, cijena}]` iz `GET /api/boats/{id}`), `cijenaDan`, `brojDana`, `idRezervacije` | `onPromjena([id, …])`; sam čuva odabir u `sessionStorage` pod ključem `rezervacija-usluge-<idRezervacije>` i prikazuje sažetak cijene | Ana B. |
+| `BlokadaUTijeku` | `blokada` (`Hold` ili `MyReservation` sa statusom „u tijeku”), `samoPoruka` (bool) | `onNastavi()`, `onOdustani()`; sa `samoPoruka` samo prikaz i poveznica na Moje rezervacije, bez gumba | Ana B. |
 
 ## Baza i backend — Ana Uzelac
 
-Datoteke: `backend/routers/rezervacije.py`, `backend/repositories/rezervacije.py`, `db/migrations/`.
+Datoteke: `backend/routers/client_reservations.py`, `backend/repositories/client_reservations.py`, `db/migrations/`.
 
 - [ ] **Dogovor ruta** (gornje tablice) objaviti timu i prema potrebi dopuniti. *(Radi se prvo.)*
-- [ ] **Kostur:** `routers/rezervacije.py` s pet ruta iz tablice (prazna tijela, npr. `raise HTTPException(501)`) i zaštitom za klijenta; router uključen u `main.py`; `repositories/rezervacije.py` s potpisima zajedničkih funkcija. Tako svi rade u istim datotekama bez sudara. *(Radi se prvo.)*
-- [ ] **`obrisi_istekle_blokade(conn, uuid=None, id_brod=None)`**: briše rezervacije „u tijeku” starije od 10 minuta (i njihove `rezervacija_usluga`) za klijenta ili plovilo. Koriste je Nikolina („Nastavi”) i Antonija („Rezerviraj”). Bez toga stara istekla blokada zbog indeksa `rezervacija_jedna_u_tijeku` sprječava klijenta da započne novu (npr. istekla blokada na Buri iz testnih podataka).
-- [ ] `GET /api/reservations/current`.
-- [ ] `GET /api/reservations/mine`: jedan upit s plovilom, lukom, vremenima i naslovnom fotografijom; usluge kao `json_agg` (kao `get_models`). Istekle blokade ne vraćati.
+- [x] **Kostur:** `client_reservations.py` (router i repozitorij) s pet ruta, klasama, `ERROR_STATUS` i potpisima funkcija; router uključen u `main.py`; privremena `send_confirmation_email` u `email_service.py` (vraća `False`). Commit i push, da ostali mogu krenuti. *(Radi se prvo.)*
+- [x] **`GET /api/reservations/current`** i `get_valid_hold`.
+- [x] **`delete_expired_holds(conn)`**: briše sve rezervacije „u tijeku” starije od 10 minuta (svih klijenata i plovila; istekla blokada ionako nikome ne vrijedi). `conn` je obavezan, jer se zove samo unutar transakcije. Blokade nemaju `rezervacija_usluga` (usluge se upisuju tek pri potvrdi, u istoj transakciji), pa se briše samo iz `rezervacija`. Koristi je Nikolina u „Nastavi”. Bez nje stara istekla blokada zbog indeksa `rezervacija_jedna_u_tijeku` sprječava klijenta da započne novu (npr. istekla blokada na Buri iz testnih podataka).
+- [x] **`GET /api/reservations/mine`** i `get_my_reservations`: jedan upit; `rezervacija` → `brod` (naziv, vremena preuzimanja i povratka) → `luka` preko `r.id_luka`; usluge kao lista naziva (`rezervacija_usluga` → `dodatne_usluge`), za rezervaciju bez usluga `[]`, ne `NULL`; statusi `potvrdena` i `otkazana` te `u tijeku` samo ako nije istekla; `expires` samo za blokadu.
 - [ ] **Testni podaci** za nove slučajeve (dopuna `003` ili novi `004_…sql`): plovilo bez ikakvih rezervacija, potvrđena rezervacija za rubni slučaj O-10 (povratak i novi najam isti dan), model s više dodatnih usluga, plovilo s nedostupnošću u bliskoj budućnosti (za 4b).
 - [ ] *(Po želji)* **Ograničenje u bazi** kao sigurnosna mreža: `exclude using gist` nad `(id_brod, daterange(datum_preuzimanja, datum_povratka, '[]'))` za status „potvrdena” (traži ekstenziju `btree_gist`). Ne zamjenjuje zaključavanje plovila, jer ne pokriva nedostupnosti ni blokade.
 
 ## Backend — Nikolina Žderić
 
-Datoteke: `backend/routers/rezervacije.py`, `backend/repositories/rezervacije.py`.
+Datoteke: `backend/routers/client_reservations.py` (ruta `create_hold`), `backend/repositories/client_reservations.py`.
 
-- [ ] **`termin_slobodan(id_brod, od, do, conn)`**: nema preklapanja s potvrđenim rezervacijama, valjanim blokadama (mlađim od 10 minuta) ni nedostupnostima tog plovila; uključivi datumi (O-10). Isti uvjeti kao u `get_boat_busy_dates` i `search_boats`.
-- [ ] **`POST /api/reservations`** („Nastavi”), sve u jednoj transakciji:
-  - provjere prije baze: preuzimanje ≥ sutra, preuzimanje ≤ danas + 12 mjeseci, preuzimanje ≤ povratak, najviše 30 dana, broj osoba ≥ 1 (`400` s porukom);
-  - klijent ima telefon (`400` „Upišite broj telefona.”);
-  - `fleet.zakljucaj_brod` (`404` ako ne postoji), plovilo aktivno (`404`), broj osoba ≤ kapacitet modela (`400`, 2a);
-  - `obrisi_istekle_blokade` za klijenta i plovilo;
-  - valjana blokada klijenta: za isto plovilo vratiti nju; za drugo `409 {razlog: "postoji_blokada", blokada}` (O-09);
-  - `termin_slobodan`, inače `409 {razlog: "zauzeto"}` (2b);
-  - upis rezervacije sa statusom „u tijeku”, `id_luka` = trenutna matična luka plovila, `cijena_uk` prazna; vratiti blokadu (`201`).
+- [ ] **`is_period_available(ship_id, start_date, end_date, conn)`**: nema preklapanja s potvrđenim rezervacijama, valjanim blokadama (mlađim od 10 minuta) ni nedostupnostima tog plovila (`fleet.preklapa_nedostupnost`); uključivi datumi (O-10). Isti uvjeti kao u `get_boat_busy_dates` i `search_boats`.
+- [ ] **Provjere u ruti `create_hold`** prije poziva `insert_hold`, svaka `HTTPException(400, "<poruka>")`:
+  - `start_date` ≥ sutra;
+  - `start_date` ≤ danas + 12 mjeseci;
+  - `end_date` ≥ `start_date`;
+  - najviše 30 dana, datumi uključivi (O-10): `(end_date - start_date).days + 1 <= 30`;
+  - klijent ima telefon (`user["telefon"]`), inače „Upišite broj telefona.”.
+- [ ] **`insert_hold`** („Nastavi”), sve u jednoj transakciji, svim funkcijama isti `conn`:
+  1. `fleet.zakljucaj_brod(ship_id, conn)`; ako brod ne postoji (vrati `False`) → `(None, "not_found")`;
+  2. plovilo neaktivno → `(None, "inactive")`;
+  3. broj osoba veći od kapaciteta modela (`brod` → `model.kapacitet`) → `(None, "capacity_exceeded")`;
+  4. `delete_expired_holds(conn)`;
+  5. `get_valid_hold(uuid, conn)` vrati blokadu → `(None, "hold_exists")`; postojeća se nikad ne vraća kao nova;
+  6. `is_period_available(...)` je `False` → `(None, "unavailable")`;
+  7. upis: status `'u tijeku'`, `id_luka` = trenutna matična luka plovila, `cijena_uk` prazna. Ako upis baci `psycopg.errors.UniqueViolation` (isti klijent u dvije kartice istodobno za dva različita plovila; hvata ga indeks `rezervacija_jedna_u_tijeku`) → `(None, "hold_exists")`;
+  8. vratiti `(blokada, None)`, gdje je blokada u obliku `Hold` (imena kao u `get_valid_hold`; `ship_name` iz tablice `brod`).
 - [ ] **Čišćenje razvojne baze** od testnih plovila i modela (SVK2, SVKO, „Test Plovilo”, „Test Plovilo 2”, „Testni Novi Model”, „novi model test”, „testni model”, ABC…). Redoslijed zbog stranih ključeva: fotografije (u bazi i u Storageu), nedostupnosti, `rezervacija_usluga`, rezervacije, plovila; zatim modeli bez plovila s `model_oprema` i `model_usluge`. Prije brisanja provjeriti s timom da nitko ne koristi neko od tih plovila.
 
 ## Backend — Antonija Gudelj
 
-Datoteke: `backend/routers/rezervacije.py`, `backend/repositories/rezervacije.py`.
+Datoteke: `backend/routers/client_reservations.py` (rute `confirm_reservation` i `abandon_hold`), `backend/repositories/client_reservations.py`.
 
-- [ ] **`izracunaj_cijenu(id_brod, od, do, usluge, conn)`**: broj dana × `cijena_dan` + zbroj cijena odabranih usluga iz `model_usluge` (O-04). Koriste je potvrda i Tonkov mail. *(Radi se prvo.)*
-- [ ] **`POST /api/reservations/{id}/confirm`** („Rezerviraj”), sve u jednoj transakciji:
-  - `fleet.zakljucaj_brod`;
-  - blokada ne postoji ili nije klijentova → utvrditi razlog iz tijela (vidi napomenu za potvrdu): `409 {razlog: "neaktivno" | "nedostupno" | "istekla"}`;
-  - već potvrđena → `409 {razlog: "potvrdena"}`; starija od 10 minuta → obrisati, `409 {razlog: "istekla"}`;
-  - sve usluge pripadaju modelu plovila (`400`);
-  - `status = 'potvrdena'`, `cijena_uk` iz `izracunaj_cijenu`, upis u `rezervacija_usluga`;
-  - **nakon** transakcije poslati mail Tonkovom funkcijom; vratiti `{rezervacija, mail_poslan}`.
+- [ ] **`calculate_price(ship_id, start_date, end_date, services, conn)`**: broj dana (povratak − preuzimanje + 1) × `cijena_dan` + zbroj cijena odabranih usluga iz `model_usluge` za model plovila (O-04). *(Radi se prvo.)*
+- [ ] **`confirm_hold`** („Rezerviraj”), sve u jednoj transakciji:
+  1. `fleet.zakljucaj_brod(ship_id, conn)`; ako brod ne postoji → `(None, "not_found")`;
+  2. potražiti rezervaciju `reservation_id` **ovog** klijenta (`uuid`). Ako je nema (ili je tuđa; to se ne smije otkriti), utvrditi razlog iz tijela: plovilo neaktivno → `"inactive"`; `fleet.preklapa_nedostupnost(...)` → `"unavailable"`; inače → `"expired"`;
+  3. status `'potvrdena'` → `(None, "already_confirmed")`;
+  4. `'u tijeku'`, ali starija od 10 minuta → obrisati je, `(None, "expired")`;
+  5. usluge bez ponavljanja; svaka mora biti u `model_usluge` za model plovila, inače `(None, "invalid_service")`;
+  6. `cijena_uk` iz `calculate_price`, s plovilom i datumima **iz baze**, ne iz tijela;
+  7. `status = 'potvrdena'`, `cijena_uk`; upis u `rezervacija_usluga`;
+  8. vratiti `(rezervacija, None)` u obliku `MyReservation` (isti upit kao `get_my_reservations`, za jednu rezervaciju).
+  - Ruta nakon uspjeha zove `send_confirmation_email(rezervacija, user["email"])` (izvan transakcije) i vraća `(rezervacija, mail_sent)`. To je već u kosturu.
   - Može se početi prije Nikoline rute, s blokadom upisanom ručno u bazu.
-- [ ] **`DELETE /api/reservations/{id}`** („Odustani”): zaključati plovilo, obrisati klijentovu rezervaciju „u tijeku” i njene `rezervacija_usluga`; `204`, ili `404` ako to nije klijentova blokada.
+- [ ] **`delete_hold`** („Odustani”), sve u jednoj transakciji:
+  1. pročitati rezervaciju `reservation_id` ovog klijenta (plovilo i status); ako je nema → `None` (ruta vraća `204`);
+  2. `fleet.zakljucaj_brod(id_brod, conn)`;
+  3. **ponovno** pročitati status (dok se čekalo zaključavanje, „Rezerviraj” iz druge kartice mogao je potvrditi rezervaciju);
+  4. `'potvrdena'` → `"already_confirmed"` (potvrđena se ne briše);
+  5. `'u tijeku'` → obrisati redak (blokada nema `rezervacija_usluga`), vratiti `None`.
 
 ## Backend i devops — Tonko Buncuga
 
 Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 
-- [ ] **Mail potvrde** (F-4.2): predložak `confirmationTemplate.html` u stilu `cancellationTemplate.html` i funkcija `send_confirmation_email(rezervacija) -> bool`. Sadržaj: plovilo, matična luka, datumi s vremenima preuzimanja i povratka, broj osoba, odabrane usluge s cijenama, ukupan iznos. Vraća je li pružatelj prihvatio poruku (O-15); greške ne smiju srušiti potvrdu.
-- [ ] **Test NF-T-02** (NF-01): kratka skripta koja istodobno šalje dva `POST /api/reservations` za isto plovilo i isti termin s dva testna klijentska računa; smije uspjeti točno jedan, drugi dobiva `409 {razlog: "zauzeto"}`. Rezultat upisati za poglavlje 5. Radi se kad je Nikolinina ruta gotova.
+- [ ] **Mail potvrde** (F-4.2): predložak `confirmationTemplate.html` u stilu `cancellationTemplate.html` i funkcija `send_confirmation_email(reservation, email) -> bool`, koja zamjenjuje privremenu u `email_service.py`. Prima adresu klijenta (`email`; ruta predaje `user["email"]`) i redak u obliku `MyReservation` (engleska imena: `ship_name`, `port_name`, `start_date`, `pick_up_time`, `services`, `final_price` …). Sadržaj: plovilo, matična luka, datumi s vremenima preuzimanja i povratka, broj osoba, nazivi odabranih usluga, ukupan iznos. Vraća je li pružatelj prihvatio poruku (O-15); greške ne smiju srušiti potvrdu, jer se zove nakon što je rezervacija već spremljena.
+- [ ] **Test NF-T-02** (NF-01): kratka skripta koja istodobno šalje dva `POST /api/reservations/proceed` za isto plovilo i isti termin s dva testna klijentska računa; smije uspjeti točno jedan, drugi dobiva `409` s `{"detail": "unavailable"}`. Rezultat upisati za poglavlje 5. Radi se kad je Nikolinina ruta gotova.
 - [ ] Ručna provjera cijele aplikacije kad je sve gotovo (upute u `ispravi_tonko.md`), sada i s rezervacijama i Mojim rezervacijama.
 
 ## Frontend — Luka Martinić
 
 **Nove datoteke:**
 
-- [ ] `services/reservationServices.js`: svih pet ruta iz tablice, sa zaglavljem `Authorization: Bearer` (kao `adminFleetServices.js`); greška nosi `status` i `data`, da stranica može čitati `razlog`. *(Radi se prvo; koristi ga i Ana B.)*
+- [ ] `services/reservationServices.js`: svih pet ruta iz tablice, sa zaglavljem `Authorization: Bearer` (kao `adminFleetServices.js`); greška nosi `status` i `data`, da stranica može čitati kod iz `data.detail`. `DELETE` vraća `204` bez tijela (ne pozivati `response.json()`). *(Radi se prvo; koristi ga i Ana B.)*
 - [ ] `pages/RezervacijaPage.jsx` na `/rezervacija/:id` (zamjenjuje privremenu `RezervacijaStranica` iz `privremeno/Stranice.jsx`), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`. Stranica je niz stanja:
-  - **otvaranje:** `GET current`; blokada za isto plovilo → ravno u stanje blokade; za drugo → Anina `BlokadaUTijeku` u prozoru;
-  - **odabir:** podaci plovila i Ianova `OdabirTermina`; „Nastavi” → `POST /api/reservations`;
-  - **blokada:** Ianova `OdbrojavanjeBlokade`, Anina `OdabirUsluga`, „Rezerviraj” → `POST …/confirm`;
-  - **uspjeh:** poruka, napomena ako je `mail_poslan` false, poveznica na Moje rezervacije; obrisati odabir usluga iz `sessionStorage`;
-  - **poruke:** 2a (kapacitet), 2b (zauzeto), 4a (istekla), 4b (nedostupno ili neaktivno), već potvrđena; nakon 2b, 4a i 4b povratak na odabir.
+  - **otvaranje:** `GET current`. Ako je odgovor `null` → odabir. Ako blokada postoji i stranica je otvorena **za nastavak** (adresa nosi oznaku, npr. `?nastavak=1`; postavlja je gumb „Nastavi rezervaciju” u Mojim rezervacijama, a stranica je doda u adresu i nakon „Nastavi”, da preživi osvježavanje) → stanje blokade. Inače (došlo se preko „Rezerviraj”, bilo koje plovilo) → Anina `BlokadaUTijeku` sa `samoPoruka` i bez odabira termina;
+  - **odabir:** podaci plovila i Ianova `OdabirTermina`; „Nastavi” → `POST /api/reservations/proceed` s `{ship_id, start_date, end_date, num_of_people}`; odgovor (`201`) je blokada u istom obliku kao `GET current`;
+  - **blokada:** Ianova `OdbrojavanjeBlokade` (`istjeceU` = `expires`), Anina `OdabirUsluga`, „Odustani” → `DELETE /api/reservations/{reservation_id}`, „Rezerviraj” → `POST /api/reservations/confirm` s `{reservation_id, ship_id, start_date, end_date, services: [id, …]}`;
+  - **uspjeh:** odgovor je `[rezervacija, mail_sent]`; poruka, napomena ako je `mail_sent` `false`, poveznica na Moje rezervacije; obrisati odabir usluga iz `sessionStorage`;
+  - **poruke** po kodu iz `data.detail`: `not_found` („Plovilo ne postoji.”), `capacity_exceeded` (2a), `unavailable` (2b, 4b), `inactive` (4b), `expired` (4a), `hold_exists`, `invalid_service`, a za `400` s porukom prikazati sam tekst. Nakon `unavailable`, `inactive` i `expired` povratak na odabir. Za `already_confirmed` poruka „Ova rezervacija je već potvrđena.” i preusmjeravanje na Moje rezervacije.
 - [ ] Izgled kao javne stranice (`PublicHeader`, `index.css`), ruta izvan `Layout`-a, kao `/plovila`.
 
 ## Frontend — Ana Bartulović
@@ -112,20 +193,20 @@ Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 **Nove datoteke:**
 
 - [ ] `components/OdabirUsluga.jsx` (sučelje u tablici iznad): kvačice s nazivom i cijenom, čuvanje u `sessionStorage`, sažetak (najam: N dana × cijena; usluge; ukupno).
-- [ ] `components/BlokadaUTijeku.jsx`: plovilo, termin, broj osoba i preostalo vrijeme; „Nastavi s njom” i „Odustani i započni novu”.
-- [ ] `pages/MojeRezervacije.jsx` na `/my-reservations` (link u NavBaru već postoji), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`:
-  - valjana blokada na vrhu (`BlokadaUTijeku` s „Nastavi rezervaciju”, vodi na `/rezervacija/<id_brod>`);
-  - skupine **nadolazeće** (potvrđene, povratak ≥ danas), **prošle** i **otkazane**;
-  - kartica: naslovna fotografija, plovilo, luka, datumi s vremenima, broj osoba, usluge, ukupan iznos, status;
-  - prazno stanje s poveznicom na pretragu.
-  - Dok `GET /api/reservations/mine` nije gotov, raditi s lažnim podacima u obliku iz tablice ruta.
+- [ ] `components/BlokadaUTijeku.jsx`: plovilo (`ship_name`), termin, broj osoba i preostalo vrijeme (iz `expires`). U Mojim rezervacijama gumbi „Nastavi rezervaciju” (vodi na `/rezervacija/<ship_id>?nastavak=1`) i „Odustani” (`DELETE /api/reservations/{reservation_id}`, uz potvrdu; `204` znači da blokade više nema, `already_confirmed` da je u međuvremenu potvrđena). Na stranici rezervacije (`samoPoruka`) samo poruka „Dovršite je ili odustanite od nje u Mojim rezervacijama.” s poveznicom.
+- [ ] `pages/MojeRezervacije.jsx` na `/my-reservations` (link u NavBaru već postoji), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`. Podaci iz `GET /api/reservations/mine` (lista `MyReservation`):
+  - valjana blokada (status `u tijeku`) na vrhu, kao `BlokadaUTijeku` s „Nastavi rezervaciju” i „Odustani”;
+  - skupine **nadolazeće** (`potvrdena`, `end_date` ≥ danas), **prošle** i **otkazane** (`otkazana`);
+  - kartica: plovilo (`ship_name` je poveznica na `/plovila/<ship_id>`), luka (`port_name`), datumi s vremenima (`pick_up_time`, `drop_off_time`), broj osoba, nazivi usluga (`services`), ukupan iznos (`final_price`), status;
+  - prazno stanje (`[]`) s poveznicom na pretragu.
+  - Dok `GET /api/reservations/mine` nije gotov, raditi s lažnim podacima u obliku `MyReservation`.
 
 ## Frontend — Ian Vrbaslija
 
 **Nove datoteke:**
 
 - [ ] `components/OdabirTermina.jsx` (sučelje u tablici iznad): kalendar za raspon datuma (npr. `react-day-picker`) sa zauzetim danima iz `GET /api/boats/{id}/busy`; pravila: od sutra, najviše 12 mjeseci unaprijed, najviše 30 dana, raspon ne smije prijeći zauzet dan. Polje za broj osoba (1 do kapaciteta). Ako prijavljeni klijent nema telefon, polje za telefon koje se sprema preko `PATCH /api/users/{uuid}`.
-- [ ] `components/OdbrojavanjeBlokade.jsx`: preostalo vrijeme (mm:ss) iz `istjeceU`, gumb „Odustani”; kad vrijeme istekne, javlja `onIsteklo()`.
+- [ ] `components/OdbrojavanjeBlokade.jsx`: preostalo vrijeme (mm:ss) iz `istjeceU` (`expires` iz blokade), gumb „Odustani”; kad vrijeme istekne, javlja `onIsteklo()`.
 
 **Prerađuje:**
 
@@ -139,7 +220,7 @@ Isti broj znači da se može raditi istodobno.
 | :---: | :--- | :--- | :--- |
 | 1 | Baza, backend | dogovor ruta, kostur routera i repozitorija | **Ana Uzelac** |
 | 2 | Baza, backend | brisanje isteklih blokada, `GET current`, `GET mine`, testni podaci, ograničenje (po želji) | **Ana Uzelac** |
-| 2 | Backend | `termin_slobodan`, „Nastavi”, čišćenje razvojne baze | **Nikolina Žderić** |
+| 2 | Backend | `is_period_available`, „Nastavi”, čišćenje razvojne baze | **Nikolina Žderić** |
 | 2 | Backend | izračun cijene, „Rezerviraj”, „Odustani” | **Antonija Gudelj** |
 | 2 | Backend, devops | mail potvrde | **Tonko Buncuga** |
 | 2 | Frontend | `reservationServices.js`, stranica rezervacije | **Luka Martinić** |

@@ -193,3 +193,8 @@ def send_cancellation_emails(reservations, reason: str):
         # vec prihvacene poruke ne nudimo ponovno za slanje
         failed.extend(failed_contact(row) for row in reservations[processed:])
     return failed
+
+
+def send_confirmation_email(reservation, email):
+    #privremeno da se ne sruši
+    return False
