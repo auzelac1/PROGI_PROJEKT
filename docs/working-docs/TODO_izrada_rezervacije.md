@@ -1,4 +1,4 @@
-# TODO: Izrada rezervacije i Moje rezervacije (F-3.1, F-3.2, F-4.1, F-4.2, NF-01, UC-001)
+# TODO: Izrada rezervacije i Moje rezervacije (F-3.1, F-3.2, F-4.1, F-4.2, F-10.1, NF-01, UC-001)
 
 Popis zadataka za izradu rezervacije i stranicu Moje rezervacije. Kad nešto riješite, označite kvačicom `[x]`. Opći popis zadataka je u [`TODO.md`](./TODO.md), a upravljanje flotom u [`TODO_upravljanje_flotom.md`](./TODO_upravljanje_flotom.md).
 
@@ -16,7 +16,14 @@ Klijent odabire termin i broj osoba, klikom na „Nastavi” dobiva privremenu b
 - **Pri potvrdi** se ponovno provjerava stanje: istekla blokada (4a), plovilo u međuvremenu nedostupno ili deaktivirano (4b; admin je pritom blokadu obrisao), rezervacija već potvrđena (drugi preglednik).
 - **E-pošta s potvrdom** (F-4.2) šalje se tek nakon spremanja. Ako ne uspije, rezervacija vrijedi, a klijent uz poruku o uspjehu vidi napomenu da potvrda nije poslana.
 - **Moje rezervacije** (F-4.1): valjana blokada na vrhu s „Nastavi rezervaciju” i „Odustani”, zatim nadolazeće, prošle i otkazane rezervacije.
-- Vremenska prognoza (F-10.1) i admin pregled svih rezervacija (F-6.1) **nisu** dio ovog kruga.
+- **Vremenska prognoza** (F-10.1, odluka 18. 12.): prikazuje se na stranici rezervacije za luku plovila i odabrani termin, preko Open-Meteo API-ja (besplatan, bez ključa; zove ga frontend izravno, backend ne treba ništa). Koordinate luke već su u `GET /api/boats/{id}` (`port.lat`, `port.lng`).
+  - Prikazuje se tek kad su odabrana **oba** datuma; dok je odabran samo jedan, umjesto prognoze stoji „Odaberite datum povratka za prikaz prognoze.”
+  - Svaka promjena bilo kojeg datuma dohvaća novu prognozu. Prikazuje se uvijek odgovor na **najnoviji** zahtjev; stariji se prekidaju ili zanemaruju. Dok novi ne stigne, prikazuje se učitavanje, a ne prognoza za stare datume.
+  - Prognoza postoji najviše **16 dana** unaprijed: termin unutar 16 dana → prognoza za sve dane; termin koji počinje unutar 16 dana, a završava kasnije → prognoza za dostupne dane i napomena za ostale; termin koji počinje kasnije → samo napomena „Prognoza je dostupna najranije 16 dana prije polaska.”
+  - Ako servis ne odgovori, umjesto prognoze stoji „Prognoza trenutno nije dostupna.”; ostatak stranice radi normalno, a „Nastavi” nikad ne čeka prognozu.
+  - Po danu: ikona i opis vremena, najviša i najniža temperatura, oborine, najjači vjetar.
+  - Prognoza ostaje prikazana i nakon „Nastavi” (stanje blokade), za zaključane datume, uključujući otvaranje preko „Nastavi rezervaciju” i osvježavanje stranice.
+- Admin pregled svih rezervacija (F-6.1) **nije** dio ovog kruga (vidi [`TODO_upravljanje_rezervacijama_preuzimanja.md`](./TODO_upravljanje_rezervacijama_preuzimanja.md)).
 
 ## Dogovor o rutama
 
@@ -107,6 +114,7 @@ Postojeće funkcije iz `repositories/fleet.py` koje se koriste: `zakljucaj_brod(
 | :--- | :--- | :--- | :--- |
 | `OdabirTermina` | `idBrod`, `kapacitet`, `pocetno` (`{od, do, brojOsoba}` iz adrese), `setValidateForm` - za postavljanje funkcije za validaciju u state | `onError()` - `err_msg` ili `false` ako nema pogreške, rezultat poziva fje za validaciju je `{od, do, brojOsoba}` ili `false` ako podatci ne slijede pravila unosa | Ian |
 | `OdbrojavanjeBlokade` | `istjeceU` (vrijednost `expires` iz blokade) | `onOdustani()`, `onIsteklo()` | Ian |
+| `Prognoza` | `lat`, `lng`, `imeLuke` (iz `port` u detaljima plovila), `startDate`, `endDate` (`null` dok nije odabran) | ništa; sama dohvaća i prikazuje prognozu, učitavanje, napomenu ili grešku | Ian |
 | `OdabirUsluga` | `usluge` (`[{id_dodatne_usluge, naziv, cijena}]` iz `GET /api/boats/{id}`), `cijenaDan`, `brojDana`, `idRezervacije` | `onPromjena([id, …])`; sam čuva odabir u `sessionStorage` pod ključem `rezervacija-usluge-<idRezervacije>` i prikazuje sažetak cijene | Ana B. |
 | `BlokadaUTijeku` | `blokada` (`Hold` ili `MyReservation` sa statusom „u tijeku”), `samoPoruka` (bool) | `onNastavi()`, `onOdustani()`; sa `samoPoruka` samo prikaz i poveznica na Moje rezervacije, bez gumba | Ana B. |
 
@@ -182,8 +190,8 @@ Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 - [ ] `services/reservationServices.js`: svih pet ruta iz tablice, sa zaglavljem `Authorization: Bearer` (kao `adminFleetServices.js`); greška nosi `status` i `data`, da stranica može čitati kod iz `data.detail`. `DELETE` vraća `204` bez tijela (ne pozivati `response.json()`). *(Radi se prvo; koristi ga i Ana B.)*
 - [ ] `pages/RezervacijaPage.jsx` na `/rezervacija/:id` (zamjenjuje privremenu `RezervacijaStranica` iz `privremeno/Stranice.jsx`), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`. Stranica je niz stanja:
   - **otvaranje:** `GET current`. Ako je odgovor `null` → odabir. Ako blokada postoji i stranica je otvorena **za nastavak** (adresa nosi oznaku, npr. `?nastavak=1`; postavlja je gumb „Nastavi rezervaciju” u Mojim rezervacijama, a stranica je doda u adresu i nakon „Nastavi”, da preživi osvježavanje) → stanje blokade. Inače (došlo se preko „Rezerviraj”, bilo koje plovilo) → Anina `BlokadaUTijeku` sa `samoPoruka` i bez odabira termina;
-  - **odabir:** podaci plovila i Ianova `OdabirTermina`; „Nastavi” → `POST /api/reservations/proceed` s `{ship_id, start_date, end_date, num_of_people}`; odgovor (`201`) je blokada u istom obliku kao `GET current`;
-  - **blokada:** Ianova `OdbrojavanjeBlokade` (`istjeceU` = `expires`), Anina `OdabirUsluga`, „Odustani” → `DELETE /api/reservations/{reservation_id}`, „Rezerviraj” → `POST /api/reservations/confirm` s `{reservation_id, ship_id, start_date, end_date, services: [id, …]}`;
+  - **odabir:** podaci plovila, Ianova `OdabirTermina` i ispod nje Ianova `Prognoza` (datumi iz kalendara; `null` za datum koji još nije odabran); „Nastavi” → `POST /api/reservations/proceed` s `{ship_id, start_date, end_date, num_of_people}`; odgovor (`201`) je blokada u istom obliku kao `GET current`;
+  - **blokada:** sažetak termina na vrhu (plovilo, luka, datumi, broj osoba; zaključano, bez kalendara), Ianova `OdbrojavanjeBlokade` (`istjeceU` = `expires`), Ianova `Prognoza` (datumi iz blokade: `start_date`, `end_date`), Anina `OdabirUsluga`, „Odustani” → `DELETE /api/reservations/{reservation_id}`, „Rezerviraj” → `POST /api/reservations/confirm` s `{reservation_id, ship_id, start_date, end_date, services: [id, …]}`;
   - **uspjeh:** odgovor je `[rezervacija, mail_sent]`; poruka, napomena ako je `mail_sent` `false`, poveznica na Moje rezervacije; obrisati odabir usluga iz `sessionStorage`;
   - **poruke** po kodu iz `data.detail`: `not_found` („Plovilo ne postoji.”), `capacity_exceeded` (2a), `unavailable` (2b, 4b), `inactive` (4b), `expired` (4a), `hold_exists`, `invalid_service`, a za `400` s porukom prikazati sam tekst. Nakon `unavailable`, `inactive` i `expired` povratak na odabir. Za `already_confirmed` poruka „Ova rezervacija je već potvrđena.” i preusmjeravanje na Moje rezervacije.
 - [ ] Izgled kao javne stranice (`PublicHeader`, `index.css`), ruta izvan `Layout`-a, kao `/plovila`.
@@ -207,6 +215,12 @@ Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 
 - [x] `components/OdabirTermina.jsx` (sučelje u tablici iznad): kalendar za raspon datuma (npr. `react-day-picker`) sa zauzetim danima iz `GET /api/boats/{id}/busy`; pravila: od sutra, najviše 12 mjeseci unaprijed, najviše 30 dana, raspon ne smije prijeći zauzet dan. Polje za broj osoba (1 do kapaciteta). Ako prijavljeni klijent nema telefon, polje za telefon koje se sprema preko `PATCH /api/users/{uuid}`.
 - [x] `components/OdbrojavanjeBlokade.jsx`: preostalo vrijeme (mm:ss) iz `istjeceU` (`expires` iz blokade), gumb „Odustani”; kad vrijeme istekne, javlja `onIsteklo()`.
+- [ ] `components/Prognoza.jsx` (sučelje u tablici iznad; pravila u uvodu, „Vremenska prognoza”). Može se raditi odmah, neovisno o ostalima, sa stalnim koordinatama i datumima:
+  - samo jedan datum → poruka, bez poziva; oba datuma → poziv `https://api.open-meteo.com/v1/forecast` s `latitude`, `longitude`, `daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max`, `timezone=Europe/Zagreb`, `start_date`, `end_date` (kraj odrezan na zadnji dostupni dan; termin izvan 16 dana → bez poziva, samo napomena);
+  - poziv u `useEffect` ovisnom o `lat`, `lng`, `startDate`, `endDate`; u čišćenju prekinuti prethodni zahtjev (`AbortController`), da se uvijek prikaže najnoviji;
+  - `weather_code` (WMO kod) pretvoriti u ikonu i opis (npr. vedro, djelomično oblačno, kiša, grmljavina);
+  - stanja: poruka (jedan datum), učitavanje, prognoza po danu (+ napomena za dane izvan 16 dana), napomena za udaljen termin, „Prognoza trenutno nije dostupna.”
+  - ručni test: termin unutar 16 dana, djelomično i potpuno izvan; brza promjena datuma; servis nedostupan (u alatima preglednika blokirati zahtjeve prema `api.open-meteo.com`); otvaranje preko „Nastavi rezervaciju”.
 
 **Prerađuje:**
 
@@ -225,7 +239,7 @@ Isti broj znači da se može raditi istodobno.
 | 2 | Backend, devops | mail potvrde | **Tonko Buncuga** |
 | 2 | Frontend | `reservationServices.js`, stranica rezervacije | **Luka Martinić** |
 | 2 | Frontend | `OdabirUsluga`, `BlokadaUTijeku`, Moje rezervacije | **Ana Bartulović** |
-| 2 | Frontend | `OdabirTermina`, `OdbrojavanjeBlokade`, prijenos datuma iz pretrage | **Ian Vrbaslija** |
-| 3 | Spajanje | potvrda poziva mail; Luka umeće komponente; frontend prelazi s lažnih podataka na prave rute | **Antonija, Tonko, Luka, Ana B.** |
+| 2 | Frontend | `OdabirTermina`, `OdbrojavanjeBlokade`, `Prognoza`, prijenos datuma iz pretrage | **Ian Vrbaslija** |
+| 3 | Spajanje | potvrda poziva mail; Luka umeće komponente (i `Prognoza` u odabir i blokadu); frontend prelazi s lažnih podataka na prave rute | **Antonija, Tonko, Luka, Ana B.** |
 | 4 | Testiranje | ručni test svog dijela; test NF-T-02 | **svi; Tonko** |
 | 5 | Testiranje | ručna provjera cijele aplikacije | **Tonko Buncuga** |
