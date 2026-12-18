@@ -135,9 +135,9 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
             valid = false;
         }
         if (new Date(dateFrom) < addDays(new Date().setHours(1, 0, 0, 0), 1) || new Date(dateTo) < addDays(new Date().setHours(1, 0, 0, 0), 1)
-            || new Date(dateFrom) > addDays(new Date().setHours(1, 0, 0, 0), 366) || new Date(dateTo) > addDays(new Date().setHours(1, 0, 0, 0), 366)
+            || new Date(dateFrom) > addDays(new Date().setHours(1, 0, 0, 0), 366) || new Date(dateTo) > addDays(new Date().setHours(1, 0, 0, 0), 396)
         ) {
-            setDatesError(`Datum povratka ili polaska ne smije biti prije ${format(addDays(new Date(), 1), 'dd. MM. yyyy.')} i poslije ${format(addDays(new Date(), 366), 'dd. MM. yyyy.')}`)
+            setDatesError(`Datum povratka ili polaska ne smije biti prije ${format(addDays(new Date(), 1), 'dd. MM. yyyy.')}, datum polaska poslije ${format(addDays(new Date(), 366), 'dd. MM. yyyy.')} te datum povratka poslije ${format(addDays(new Date(), 396), 'dd. MM. yyyy.')}`)
             valid = false;
         } 
         if (!dateFrom || !dateTo) {
@@ -270,6 +270,11 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
                                         return
                                     }
 
+                                    if(startDate > addDays(new Date(), 366)) {
+                                        setDatesError(`Datum preuzimanja najkasnije može biti ${format(addDays(new Date(), 366), 'dd. MM. yyyy.')}`);
+                                        return;
+                                    }
+
                                     changeDates(item);
                                 }}
                                 moveRangeOnFirstSelection={false}
@@ -278,7 +283,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
                                 months={2}
                                 direction={window.innerWidth < 768 ? "vertical" : "horizontal"}
                                 minDate={addDays(new Date(), 1)}
-                                maxDate={addDays(new Date(), 366)}
+                                maxDate={addDays(new Date(), 396)}
                                 disabledDates={disabledDates}
                                 dayContentRenderer={styleUnavailableDates}
                                 rangeColors={['#0E3A5C']}

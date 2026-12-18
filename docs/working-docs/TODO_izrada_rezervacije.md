@@ -105,7 +105,7 @@ Postojeće funkcije iz `repositories/fleet.py` koje se koriste: `zakljucaj_brod(
 
 | Komponenta | Prima | Vraća / javlja | Tko |
 | :--- | :--- | :--- | :--- |
-| `OdabirTermina` | `idBrod`, `kapacitet`, `pocetno` (`{od, do, brojOsoba}` iz adrese) | `onPromjena({od, do, brojOsoba})`, s `null` dok odabir nije ispravan | Ian |
+| `OdabirTermina` | `idBrod`, `kapacitet`, `pocetno` (`{od, do, brojOsoba}` iz adrese), `setValidateForm` - za postavljanje funkcije za validaciju u state | `onError()` - `err_msg` ili `false` ako nema pogreške, rezultat poziva fje za validaciju je `{od, do, brojOsoba}` ili `false` ako podatci ne slijede pravila unosa | Ian |
 | `OdbrojavanjeBlokade` | `istjeceU` (vrijednost `expires` iz blokade) | `onOdustani()`, `onIsteklo()` | Ian |
 | `OdabirUsluga` | `usluge` (`[{id_dodatne_usluge, naziv, cijena}]` iz `GET /api/boats/{id}`), `cijenaDan`, `brojDana`, `idRezervacije` | `onPromjena([id, …])`; sam čuva odabir u `sessionStorage` pod ključem `rezervacija-usluge-<idRezervacije>` i prikazuje sažetak cijene | Ana B. |
 | `BlokadaUTijeku` | `blokada` (`Hold` ili `MyReservation` sa statusom „u tijeku”), `samoPoruka` (bool) | `onNastavi()`, `onOdustani()`; sa `samoPoruka` samo prikaz i poveznica na Moje rezervacije, bez gumba | Ana B. |
@@ -205,12 +205,12 @@ Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 
 **Nove datoteke:**
 
-- [ ] `components/OdabirTermina.jsx` (sučelje u tablici iznad): kalendar za raspon datuma (npr. `react-day-picker`) sa zauzetim danima iz `GET /api/boats/{id}/busy`; pravila: od sutra, najviše 12 mjeseci unaprijed, najviše 30 dana, raspon ne smije prijeći zauzet dan. Polje za broj osoba (1 do kapaciteta). Ako prijavljeni klijent nema telefon, polje za telefon koje se sprema preko `PATCH /api/users/{uuid}`.
-- [ ] `components/OdbrojavanjeBlokade.jsx`: preostalo vrijeme (mm:ss) iz `istjeceU` (`expires` iz blokade), gumb „Odustani”; kad vrijeme istekne, javlja `onIsteklo()`.
+- [x] `components/OdabirTermina.jsx` (sučelje u tablici iznad): kalendar za raspon datuma (npr. `react-day-picker`) sa zauzetim danima iz `GET /api/boats/{id}/busy`; pravila: od sutra, najviše 12 mjeseci unaprijed, najviše 30 dana, raspon ne smije prijeći zauzet dan. Polje za broj osoba (1 do kapaciteta). Ako prijavljeni klijent nema telefon, polje za telefon koje se sprema preko `PATCH /api/users/{uuid}`.
+- [x] `components/OdbrojavanjeBlokade.jsx`: preostalo vrijeme (mm:ss) iz `istjeceU` (`expires` iz blokade), gumb „Odustani”; kad vrijeme istekne, javlja `onIsteklo()`.
 
 **Prerađuje:**
 
-- [ ] Prijenos datuma i broja osoba iz pretrage: `ShipCard` i poveznica na `/plovila/<id>` nose `date_from`, `date_to` i `num_of_people`; `ShipDetailsPage` ih prosljeđuje gumbu „Rezerviraj” (`/rezervacija/<id>?date_from=…`).
+- [x] Prijenos datuma i broja osoba iz pretrage: `ShipCard` i poveznica na `/plovila/<id>` nose `date_from`, `date_to` i `num_of_people`; `ShipDetailsPage` ih prosljeđuje gumbu „Rezerviraj” (`/rezervacija/<id>?date_from=…`).
 
 ## Podjela zadataka (izrada rezervacije)
 
