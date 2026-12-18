@@ -52,7 +52,7 @@ def insert_recommended(reservation):
                     src="{slika}"
                     alt="{naziv}"
                     width="100%"
-                    style="display:block;width:100%;height:auto;border:0;outline:none;text-decoration:none;">
+                    style="display:block;width:100%;height:auto;border:0;outline:none;text-decoration:none;aspect-ratio:4/3;object-fit:cover;">
 
                 <!-- SADRŽAJ KARTICE -->
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">

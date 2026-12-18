@@ -1,10 +1,12 @@
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ShipImage from './ShipImage';
 import { eur } from '../utils/format';
 
 export default function ShipCard({ ship, days, admin = false }) {
+  const [searchParams] = useSearchParams();
+
   return (
-    <Link to={`/plovila/${ship.basics.id_brod}`} className="card ship-card h-100 text-decoration-none">
+    <Link to={`/plovila/${ship.basics.id_brod}`} className="card ship-card h-100 text-decoration-none" state={{date_from: searchParams.get('date_from'), date_to: searchParams.get('date_to'), num_of_people: searchParams.get('num_of_people')}}>
       <ShipImage src={ship.photos[0]?.url_foto} alt={ship.basics.naziv} />
       <div className="card-body d-flex flex-column">
         {admin && (

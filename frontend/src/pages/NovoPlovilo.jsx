@@ -48,20 +48,6 @@ function NovoPlovilo() {
         getPorts().then((res) => setPorts(res)).catch((e) => {});
     }, []);
 
-    const dodaj4Sata = (vrijeme) => {
-        if (!vrijeme) return "";
-
-        let [sati, minute] = vrijeme.split(":");
-
-        sati = Number(sati) + 4;
-
-        /*if (sati >= 24) {
-            sati = sati - 24;
-        }*/
-
-        return `${String(sati).padStart(2, "0")}:${minute}`;
-    };
-
     const navigate = useNavigate();
 
     const [addingBoat, setAddingBoat] = useState(false);
@@ -136,9 +122,6 @@ function NovoPlovilo() {
     <main className="pregled">
         <PublicHeader/>
         <div className="container py-5">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-                <h1 className="my-0">Dodaj plovilo</h1>
-            </div>
             {error > 0 && <Alert key={error} focusOnMount alertType={"danger"} alertText={errorMsg} onClose={() => setError(0)}/>}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
@@ -184,6 +167,7 @@ function NovoPlovilo() {
                                     <input
                                         type="number"
                                         min="1900"
+                                        max={new Date().getFullYear() + 1}
                                         className="form-control border-0 bg-transparent shadow-none px-1"
                                         placeholder="Unesite godinu proizvodnje"
                                         value={year}
@@ -256,7 +240,7 @@ function NovoPlovilo() {
                                 <div className="input-group border rounded-3 p-1 bg-light">
                                     <input
                                         type="time"
-                                        min={dodaj4Sata(checkin)}
+                                        min="10:00"
                                         max="22:00"
                                         className="form-control border-0 bg-transparent shadow-none px-1"
                                         value={checkout}

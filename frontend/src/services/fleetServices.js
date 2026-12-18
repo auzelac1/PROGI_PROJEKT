@@ -122,3 +122,29 @@ export async function getServices() {
 
     return await response.json();
 }
+
+export async function getBusyDates(id, dateFrom, dateTo) {
+    const params = new URLSearchParams();
+
+    if (dateFrom) params.append('date_from', dateFrom);
+    if (dateTo) params.append('date_to', dateTo);
+
+    const putanja = `${API_URL}/boats/${id}/busy${params.toString() ? `?${params}` : ''}`;
+
+    let response;
+
+    try {
+        response = await fetch(putanja, {
+            method: 'GET',
+            credentials: "include"
+        });
+    } catch {
+        throw new Error("Trenutno ne možemo pristupiti poslužitelju.");
+    }
+
+    if (!response.ok) {
+        throw new Error("Trenutno ne možemo dohvatiti zauzete termine.");
+    }
+
+    return await response.json();
+}

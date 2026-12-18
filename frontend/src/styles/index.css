@@ -659,5 +659,20 @@ p {
 
 /* Style.css NavBar */
 
+.calendar-wrapper {
+    position: relative;
+}
+
+.calendar-popup {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 8px;
+    z-index: 1000;
+    overflow: hidden;
+    @media (min-width: 768px) {
+      top: 75px
+    }
+}
+
 
 

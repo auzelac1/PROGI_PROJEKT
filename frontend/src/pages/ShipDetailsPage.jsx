@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import ShipImage from '../components/ShipImage';
 import PortsMap from '../components/PortsMap';
 import PrijavaModal from '../components/PrijavaModal';
@@ -46,7 +46,9 @@ function validiraj(forma) {
   const cijena = Number(forma.cijena_dan);
   if (forma.cijena_dan === '' || Number.isNaN(cijena) || cijena < 0) g.cijena_dan = 'Cijena ne smije biti negativna.';
   if (!forma.vrijeme_preuzimanja) g.vrijeme_preuzimanja = 'Unesite vrijeme preuzimanja.';
+  if (forma.vrijeme_preuzimanja < "06:00" || forma.vrijeme_preuzimanja > "18:00") g.vrijeme_preuzimanja = 'Vrijeme preuzimanja mora biti između 6:00 i 18:00.'
   if (!forma.vrijeme_povratka) g.vrijeme_povratka = 'Unesite vrijeme povratka.';
+  if (forma.vrijeme_povratka > "22:00" || forma.vrijeme_povratka < "10:00") g.vrijeme_povratka = 'Vrijeme povratka mora biti između 10:00 i 22:00';
   if (forma.vrijeme_preuzimanja && forma.vrijeme_povratka && forma.vrijeme_preuzimanja >= forma.vrijeme_povratka) {
     g.vrijeme_preuzimanja = 'Vrijeme preuzimanja mora biti prije vremena povrata.';
   }
@@ -55,6 +57,9 @@ function validiraj(forma) {
 
 export default function ShipDetailsPage() {
   useStyles(indexCss);
+
+  const location = useLocation();
+  const { date_from, date_to, num_of_people } = location.state || {};
 
   const { loggedUser } = useProfileContext();
   const uloga = loggedUser ? loggedUser.uloga : 'korisnik';
@@ -115,7 +120,18 @@ export default function ShipDetailsPage() {
 
   const neaktivno = ship.basics.aktivan === false;
 
-  const rezerviraj = () => (jeKlijent ? navigate(`/rezervacija/${ship.basics.id_brod}`) : setPitajPrijavu(true));
+  const query = new URLSearchParams();
+  if (date_from !== null) {
+    query.append('date_from', date_from);
+  }
+  if (date_to !== null) {
+    query.append('date_to', date_to);
+  }
+  if (num_of_people !== null) {
+    query.append('num_of_people', num_of_people);
+  }
+
+  const rezerviraj = () => (jeKlijent ? navigate(`/rezervacija/${ship.basics.id_brod}${query.toString() ? `?${query}` : ''}`) : setPitajPrijavu(true));
 
   const promijeniStatus = async (aktivan) => {
     setPoruka(null);
@@ -316,7 +332,7 @@ export default function ShipDetailsPage() {
                     </Polje>
                     <Polje id="u-cijena" oznaka="Cijena po danu" greska={greske.cijena_dan}>
                       <div className="input-group">
-                        <input id="u-cijena" type="number" min="0" step="0.01" className={klasa(greske.cijena_dan)} value={forma.cijena_dan} onChange={promijeni('cijena_dan')} />
+                        <input id="u-cijena" type="number" min="0" step="10" className={klasa(greske.cijena_dan)} value={forma.cijena_dan} onChange={promijeni('cijena_dan')} />
                         <span className="input-group-text">€</span>
                       </div>
                     </Polje>
