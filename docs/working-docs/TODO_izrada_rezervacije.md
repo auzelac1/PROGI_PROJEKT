@@ -134,14 +134,14 @@ Datoteke: `backend/routers/client_reservations.py`, `backend/repositories/client
 
 Datoteke: `backend/routers/client_reservations.py` (ruta `create_hold`), `backend/repositories/client_reservations.py`.
 
-- [ ] **`is_period_available(ship_id, start_date, end_date, conn)`**: nema preklapanja s potvrđenim rezervacijama, valjanim blokadama (mlađim od 10 minuta) ni nedostupnostima tog plovila (`fleet.preklapa_nedostupnost`); uključivi datumi (O-10). Isti uvjeti kao u `get_boat_busy_dates` i `search_boats`.
-- [ ] **Provjere u ruti `create_hold`** prije poziva `insert_hold`, svaka `HTTPException(400, "<poruka>")`:
+- [x] **`is_period_available(ship_id, start_date, end_date, conn)`**: nema preklapanja s potvrđenim rezervacijama, valjanim blokadama (mlađim od 10 minuta) ni nedostupnostima tog plovila (`fleet.preklapa_nedostupnost`); uključivi datumi (O-10). Isti uvjeti kao u `get_boat_busy_dates` i `search_boats`.
+- [x] **Provjere u ruti `create_hold`** prije poziva `insert_hold`, svaka `HTTPException(400, "<poruka>")`:
   - `start_date` ≥ sutra;
   - `start_date` ≤ danas + 12 mjeseci;
   - `end_date` ≥ `start_date`;
   - najviše 30 dana, datumi uključivi (O-10): `(end_date - start_date).days + 1 <= 30`;
   - klijent ima telefon (`user["telefon"]`), inače „Upišite broj telefona.”.
-- [ ] **`insert_hold`** („Nastavi”), sve u jednoj transakciji, svim funkcijama isti `conn`:
+- [x] **`insert_hold`** („Nastavi”), sve u jednoj transakciji, svim funkcijama isti `conn`:
   1. `fleet.zakljucaj_brod(ship_id, conn)`; ako brod ne postoji (vrati `False`) → `(None, "not_found")`;
   2. plovilo neaktivno → `(None, "inactive")`;
   3. broj osoba veći od kapaciteta modela (`brod` → `model.kapacitet`) → `(None, "capacity_exceeded")`;
