@@ -1,6 +1,6 @@
 import { useStyles } from "../useStyles"
 import indexCss from '../styles/index.css?url';
-import { addDays, differenceInDays, eachDayOfInterval, format, getWeek, isSameDay } from "date-fns";
+import { addDays, format } from "date-fns";
 import { hr } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import getWeatherDescription from "../utils/weatherDescription";
@@ -8,7 +8,6 @@ import getWeatherDescription from "../utils/weatherDescription";
 function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
     useStyles(indexCss);
 
-    const brojDana = differenceInDays(endDate, startDate) + 1;
     const [weather, setWeather] = useState(null);
 
     const [notification, setNotification] = useState(false);
@@ -21,6 +20,7 @@ function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
         async function getForecast() {
 
             setNotification(false);
+            setError(false);
             //Postoji mogućnost da se API-ju pristupa dok razdoblje za prognozu na API-ju nije 
             //ažurirano pa dolazi do greške. Zato je ograničenje prognoze 14 dana unaprijed.
             const forecastStart = addDays(new Date().setHours(1, 0, 0, 0), 1);
@@ -28,6 +28,7 @@ function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
 
             if (!startDate || !endDate) {
                 setNotification('Unesite oba datuma za prikaz prognoze.');
+                setWeather(null);
                 return;
             }
 
@@ -101,7 +102,7 @@ function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
                 {error}
             </div>}
             {weather?.time?.map((day, index) => (
-                <div className="col-12 col-md-6 col-lg-4 col-xl-3 p-2">
+                <div key={day} className="col-12 col-md-6 col-lg-4 col-xl-3 p-2">
                     <div className="forecast-day bg-white rounded-4 shadow-sm border px-4 py-4">
                         <div className="weatherIcon d-flex justify-content-between mb-lg-1">
                             <div dangerouslySetInnerHTML={{__html: getWeatherDescription(weather.weather_code[index]).icon}}></div>

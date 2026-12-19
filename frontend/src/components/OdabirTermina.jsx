@@ -95,8 +95,9 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
             }
 
             if (setStartDate && setEndDate) {
-                setStartDate(format(dateFrom, 'yyyy-MM-dd'));
-                setEndDate(format(dateTo, 'yyyy-MM-dd'));
+                // prognoza se prikazuje tek kad su zadana oba datuma
+                setStartDate(dateFrom && dateTo ? dateFrom : null);
+                setEndDate(dateFrom && dateTo ? dateTo : null);
             }
 
         }).catch((e) => {
@@ -111,6 +112,8 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
     const [showCalendar, setShowCalendar] = useState(false);
     /* const [selectedDates, setSelectedDates] = useState(0); */
     const calRef = useRef(null);
+    // fokus kalendara prije zadnje promjene: [raspon, 0] = bira se početak, [raspon, 1] = bira se kraj
+    const focusRef = useRef([0, 0]);
 
     const hideOnClick = (e) => {
         if (calRef.current && !calRef.current.contains(e.target)) {
@@ -218,8 +221,11 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
         setDateFrom(format(item.selection.startDate, 'yyyy-MM-dd'));
         setDateTo(format(item.selection.endDate, 'yyyy-MM-dd'));
         if (setStartDate && setEndDate) {
-            setStartDate(format(item.selection.startDate, 'yyyy-MM-dd'));
-            setEndDate(format(item.selection.endDate, 'yyyy-MM-dd'));
+            // prvi klik postavi početak i kraj na isti dan; dok nije odabran i kraj, prognoze nema
+            const rasponOdabran = focusRef.current[1] === 1
+                || !isSameDay(item.selection.startDate, item.selection.endDate);
+            setStartDate(rasponOdabran ? format(item.selection.startDate, 'yyyy-MM-dd') : null);
+            setEndDate(rasponOdabran ? format(item.selection.endDate, 'yyyy-MM-dd') : null);
         }
     }
 
@@ -264,7 +270,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                             value={dateFrom}
                             readOnly={true}
                             disabled={loading}
-                            onClick={() => setShowCalendar((prev) => !prev)}
+                            onClick={() => { focusRef.current = [0, 0]; setShowCalendar((prev) => !prev); }}
                         />
                     </div>
                     {showCalendar && (
@@ -287,6 +293,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                                     changeDates(item);
                                 }}
                                 moveRangeOnFirstSelection={false}
+                                onRangeFocusChange={(focus) => { focusRef.current = focus; }}
                                 ranges={state}
                                 locale={hr}
                                 months={2}
@@ -310,7 +317,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                             value={dateTo}
                             readOnly={true}
                             disabled={loading}
-                            onClick={() => setShowCalendar((prev) => !prev)}
+                            onClick={() => { focusRef.current = [0, 0]; setShowCalendar((prev) => !prev); }}
                         />
                     </div>
                     {datesError && <div className="invalid-feedback">
