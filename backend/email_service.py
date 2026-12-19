@@ -4,6 +4,7 @@ import ssl
 from email.message import EmailMessage
 from string import Template
 from html import escape
+from pathlib import Path
 
 def insert_recommended(reservation):
     ships = [] #Potrebno napisati funkciju koja pronalazi do 3 broda koja se mogu preporučiti za pojedinu rezervaciju i sprema ih u ships
@@ -195,6 +196,61 @@ def send_cancellation_emails(reservations, reason: str):
     return failed
 
 
-def send_confirmation_email(reservation, email):
-    #privremeno da se ne sruši
-    return False
+def send_confirmation_email(reservation, email) -> bool:
+    # rezervacija je vec spremljena. greska maila ne smije ponistiti potvrdu.
+    accepted = False
+    try:
+        host = os.getenv("SMTP_HOST")
+        username = os.getenv("SMTP_USERNAME")
+        password = os.getenv("SMTP_PASSWORD")
+        sender = os.getenv("EMAIL_FROM")
+        if not all((host, username, password, sender, email)):
+            return False
+        port = int(os.getenv("SMTP_PORT") or "465")
+
+        services = ", ".join(reservation["services"]) or "Bez dodatnih usluga"
+        values = {
+            "rezervacija": str(reservation["reservation_id"]),
+            "plovilo": reservation["ship_name"],
+            "luka": reservation["port_name"],
+            "preuzimanje": reservation["start_date"].strftime("%d.%m.%Y.")
+                + " u " + reservation["pick_up_time"].strftime("%H:%M"),
+            "povratak": reservation["end_date"].strftime("%d.%m.%Y.")
+                + " u " + reservation["drop_off_time"].strftime("%H:%M"),
+            "broj_osoba": str(reservation["num_of_people"]),
+            "usluge": services,
+            "cijena": format(reservation["final_price"], ".2f").replace(".", ",") + " EUR",
+        }
+        template_path = Path(__file__).with_name("confirmationTemplate.html")
+        template = Template(template_path.read_text(encoding="utf-8"))
+        html = template.substitute({key: escape(value) for key, value in values.items()})
+
+        message = EmailMessage()
+        message["From"] = sender
+        message["To"] = email
+        message["Subject"] = f"Potvrda rezervacije #{values['rezervacija']}"
+        message.set_content(
+            "Poštovana/Poštovani,\n\nVaša rezervacija je potvrđena.\n\n"
+            f"Broj rezervacije: {values['rezervacija']}\n"
+            f"Plovilo: {values['plovilo']}\n"
+            f"Matična luka: {values['luka']}\n"
+            f"Preuzimanje: {values['preuzimanje']}\n"
+            f"Povratak: {values['povratak']}\n"
+            f"Broj osoba: {values['broj_osoba']}\n"
+            f"Dodatne usluge: {values['usluge']}\n"
+            f"Ukupan iznos: {values['cijena']}\n\n"
+            "Svoje rezervacije možete pregledati na:\n"
+            "https://progiprojekt.vercel.app/my-reservations\n\n"
+            "Srdačan pozdrav,\nNatalia Charter\n"
+        )
+        message.add_alternative(html, subtype="html")
+
+        context = ssl.create_default_context()
+        with smtplib.SMTP_SSL(host, port, timeout=10, context=context) as smtp:
+            smtp.login(username, password)
+            accepted = not smtp.send_message(message)
+    except Exception:
+        # jedan primatelj: prazan rezultat znaci prihvat greska zatvaranja
+        # veze nakon prihvata ne znaci da poruku treba ponovno poslati (O-15).
+        return accepted
+    return accepted
