@@ -254,3 +254,7 @@ def send_confirmation_email(reservation, email) -> bool:
         # veze nakon prihvata ne znaci da poruku treba ponovno poslati (O-15).
         return accepted
     return accepted
+
+
+def send_change_email(reservation):
+    raise NotImplementedError

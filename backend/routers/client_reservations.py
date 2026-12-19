@@ -5,20 +5,10 @@ from datetime import date, time, datetime, timedelta
 from decimal import Decimal
 from repositories.client_reservations import get_valid_hold, insert_hold, confirm_hold, delete_hold, get_my_reservations
 from email_service import send_confirmation_email
+from routers.errors import ERROR_STATUS
 
 
 router = APIRouter(prefix="/api/reservations", dependencies=[Depends(provjeri_ulogu("klijent"))])
-
-ERROR_STATUS = {
-    "not_found": 404,          # plovilo s tim ID-jem ne postoji
-    "hold_exists": 409,        # klijent već ima valjanu blokadu
-    "inactive": 409,           # plovilo povučeno iz flote
-    "capacity_exceeded": 400,  # previše osoba za model
-    "unavailable": 409,        # termin se preklapa
-    "expired": 409,            # potvrda: blokada istekla ili je više nema
-    "already_confirmed": 409,  # potvrda i odustajanje: rezervacija je već potvrđena
-    "invalid_service": 400,    # potvrda: usluga ne pripada modelu plovila
-}
 
 class Hold(BaseModel): #rezervacija sa statusom "U tijeku"
 

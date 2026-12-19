@@ -61,7 +61,7 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 - [x] **Modul za e-poštu**, `backend/email_service.py`: funkcija za slanje obavijesti o otkazu više klijenata odjednom preko jedne SMTP veze, koja vraća kome slanje nije uspjelo. Isti modul kasnije koriste UC-003 i F-4.2.
 - [x] `POST /api/reservations/cancellation-email`.
 - [x] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload i brisanje.
-- [ ] Ručna provjera cijele aplikacije kad je sve gotovo: sve stranice sa svim ulogama, prijava pronađenih grešaka (upute u `ispravi_tonko.md`). Automatske testove (`pytest`) zasad ne radimo.
+- [ ] Ručna provjera cijele aplikacije kad je sve gotovo: sve stranice sa svim ulogama, prijava pronađenih grešaka (scenariji su u [`TODO_izrada_rezervacije.md`](./TODO_izrada_rezervacije.md), u odjeljku Tonko Buncuga). Automatske testove (`pytest`) zasad ne radimo.
 
 **Dodano 14. 12. 2026:**
 
