@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, PositiveInt
 from repositories.users import provjeri_ulogu, dohvati_trenutnog_korisnika
-from datetime import date, time, datetime
+from datetime import date, time, datetime, timedelta
 from decimal import Decimal
 from repositories.client_reservations import get_valid_hold, insert_hold, confirm_hold, delete_hold, get_my_reservations
 from email_service import send_confirmation_email
@@ -70,7 +70,18 @@ def has_current_hold(user=Depends(dohvati_trenutnog_korisnika)):
 def create_hold(hold_req: HoldRequest, user=Depends(dohvati_trenutnog_korisnika)):
 
     #provjere ispravnog unosa prije baze - napraviti!
-
+    danas = date.today()
+    if hold_req.start_date < danas + timedelta(days=1):
+        raise HTTPException(400, "Početak može biti najranije sutra.")
+    if hold_req.start_date > danas + timedelta(days=366):
+        raise HTTPException(400, "Ne može se rezervirati više od godine dana unaprijed.")
+    if hold_req.end_date < hold_req.start_date:
+        raise HTTPException(400, "Kraj rezervacije ne može biti prije početka rezervacije.")
+    if (hold_req.end_date - hold_req.start_date).days + 1 > 30:
+        raise HTTPException(400, "Rezervacija može trajati najviše 30 dana.")
+    if not user["telefon"]:
+        raise HTTPException(400, "Upišite broj telefona.")
+    
     hold, error_code = insert_hold(user["uuid"], hold_req.ship_id, hold_req.start_date, hold_req.end_date, hold_req.num_of_people)
 
     if error_code: #neuspjeh

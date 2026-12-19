@@ -128,7 +128,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
             setDatesError('Najmanje razdoblje najma iznosi 1 dan.');
             valid = false;
         }
-        if (differenceInCalendarDays(new Date(dateTo), new Date(dateFrom)) > 30) {
+        if (differenceInCalendarDays(new Date(dateTo), new Date(dateFrom)) > 29) {
             setDatesError('Najdulje razdoblje najma iznosi 30 dana.');
             valid = false;
         }
@@ -274,7 +274,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                                 onChange={(item) => {
                                     const { startDate, endDate } = item.selection;
 
-                                    if (differenceInCalendarDays(endDate, startDate) > 30) {
+                                    if (differenceInCalendarDays(endDate, startDate) > 29) {
                                         setDatesError('Najdulje razdoblje najma iznosi 30 dana.')
                                         return
                                     }
