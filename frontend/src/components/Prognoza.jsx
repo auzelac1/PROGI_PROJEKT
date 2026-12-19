@@ -5,7 +5,7 @@ import { hr } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import getWeatherDescription from "../utils/weatherDescription";
 
-function Prognoza({lat, lng, luka, startDate = null, endDate = null}) {
+function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
     useStyles(indexCss);
 
     const brojDana = differenceInDays(endDate, startDate) + 1;
