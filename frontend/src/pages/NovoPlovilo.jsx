@@ -122,6 +122,9 @@ function NovoPlovilo() {
     <main className="pregled">
         <PublicHeader/>
         <div className="container py-5">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1 className="my-0">Dodaj plovilo</h1>
+            </div>
             {error > 0 && <Alert key={error} focusOnMount alertType={"danger"} alertText={errorMsg} onClose={() => setError(0)}/>}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>

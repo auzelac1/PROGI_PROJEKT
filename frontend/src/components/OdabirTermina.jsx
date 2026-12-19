@@ -30,7 +30,7 @@ function firstAvailable(disabledDates) {
     return false;
 }
 
-function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
+function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDate, setEndDate}) {
     const {loggedUser, setLoggedUser} = useProfileContext();
     let phoneInput = true;
     if (loggedUser.telefon) {
@@ -92,6 +92,11 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
                 if (!dateFrom) {
                     setDateFrom(format(addDays(new Date(), 1), 'yyyy-MM-dd'));
                 } 
+            }
+
+            if (setStartDate && setEndDate) {
+                setStartDate(format(dateFrom, 'yyyy-MM-dd'));
+                setEndDate(format(dateTo, 'yyyy-MM-dd'));
             }
 
         }).catch((e) => {
@@ -212,6 +217,10 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm}) {
         setState([item.selection]);
         setDateFrom(format(item.selection.startDate, 'yyyy-MM-dd'));
         setDateTo(format(item.selection.endDate, 'yyyy-MM-dd'));
+        if (setStartDate && setEndDate) {
+            setStartDate(format(item.selection.startDate, 'yyyy-MM-dd'));
+            setEndDate(format(item.selection.endDate, 'yyyy-MM-dd'));
+        }
     }
 
     function styleUnavailableDates(day) {
