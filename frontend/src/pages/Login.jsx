@@ -1,8 +1,5 @@
-import { useStyles } from '../useStyles';
-import styleCss from '../style.css?url';
-import '../style.css'
 
-import googleIcon from '../assets/google-icon.png'
+import googleIcon from '../assets/google-icon.webp'
 
 let API_URL = import.meta.env.VITE_API_URL;
 if (API_URL === undefined) {
@@ -10,7 +7,6 @@ if (API_URL === undefined) {
 }
 
 function Login() {
-    useStyles(styleCss);
 
     function LoginUser() {
         window.location.href = `${API_URL}/auth/google`;

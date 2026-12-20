@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { useStyles } from "../useStyles";
-import indexCss from '../styles/index.css?url';
 import PublicHeader from "../components/PublicHeader";
 import PublicFooter from "../components/PublicFooter";
 import { getModels } from "../services/adminFleetServices";
@@ -13,7 +11,6 @@ import DodajModelModal from "../components/DodajModelModal";
 import { createBoat } from "../services/adminFleetServices";
 
 function NovoPlovilo() {
-    useStyles(indexCss);
 
     const [model, setModel] = useState('');
     const [name, setName] = useState('');

@@ -12,11 +12,8 @@ import Ucitavanje from '../components/Ucitavanje';
 import UrediModelModal from '../components/UrediModelModal';
 
 import { getAdminBoats } from '../services/adminFleetServices';
-import indexCss from '../styles/index.css?url';
-import { useStyles } from '../useStyles';
 
 function Fleet() {
-    useStyles(indexCss);
 
     const [searchParams] = useSearchParams();
     const kljuc = searchParams.toString();

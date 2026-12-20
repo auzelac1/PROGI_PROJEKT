@@ -6,8 +6,6 @@ import PortsMap from '../components/PortsMap';
 import SearchBar from '../components/SearchBar';
 import Ucitavanje from '../components/Ucitavanje';
 
-import { useStyles } from '../useStyles';
-import indexCss from '../styles/index.css?url';
 import { useProfileContext } from '../contexts/ProfileContext';
 import { getCategories, getFleet, getPorts } from '../services/fleetServices';
 import PublicHeader from '../components/PublicHeader';
@@ -29,7 +27,6 @@ function pickFeaturedShips(ships) {
 }
 
 export default function HomePage() {
-  useStyles(indexCss);
 
   const { loggedUser } = useProfileContext();
 

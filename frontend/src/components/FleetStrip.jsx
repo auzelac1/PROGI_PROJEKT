@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ShipImage from './ShipImage';
 
 const categoryImages = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/*.{jpg,jpeg,png,webp,avif,svg}', {
+  Object.entries(import.meta.glob('../assets/*.{webp,avif,svg}', {
     eager: true,
     query: '?url',
     import: 'default',

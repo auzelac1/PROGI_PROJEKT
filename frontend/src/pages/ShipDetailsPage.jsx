@@ -12,8 +12,6 @@ import { eur } from '../utils/format';
 import { porukaGreske } from '../utils/greske';
 import { useProfileContext } from '../contexts/ProfileContext';
 
-import { useStyles } from '../useStyles';
-import indexCss from '../styles/index.css?url';
 import { getBoat, getPorts } from '../services/fleetServices';
 import { getAdminBoat, updateBoat, setBoatStatus } from '../services/adminFleetServices';
 import PublicHeader from '../components/PublicHeader';
@@ -56,7 +54,6 @@ function validiraj(forma) {
 }
 
 export default function ShipDetailsPage() {
-  useStyles(indexCss);
 
   const location = useLocation();
   const { date_from, date_to, num_of_people } = location.state || {};

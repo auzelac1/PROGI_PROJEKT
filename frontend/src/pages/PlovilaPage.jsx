@@ -4,14 +4,11 @@ import ShipCard from '../components/ShipCard';
 import Ucitavanje from '../components/Ucitavanje';
 import PublicHeader from '../components/PublicHeader';
 import SearchBar from '../components/SearchBar';
-import { useStyles } from '../useStyles';
-import indexCss from '../styles/index.css?url';
 import { getFleet } from '../services/fleetServices';
 import DodatniFilteri from '../components/DodatniFilteri';
 import PublicFooter from '../components/PublicFooter';
 
 export default function PlovilaPage() {
-    useStyles(indexCss);
 
     const [searchParams] = useSearchParams();
     const { key: locationKey } = useLocation();

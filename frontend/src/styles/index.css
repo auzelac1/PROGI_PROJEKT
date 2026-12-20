@@ -25,7 +25,7 @@
   }
 }
 
-body {
+body:has(.pregled) {
   margin: 0;
   color: var(--text);
   background-color: var(--bg);
@@ -34,7 +34,7 @@ body {
   line-height: 1.45;
 }
 
-#root {
+#root:has(.pregled) {
   width: 100%;
   max-width: 100%;
   margin: 0 auto;
@@ -46,14 +46,14 @@ body {
   box-sizing: border-box;
 }
 
-h1,
-h2 {
+:where(.pregled) h1,
+:where(.pregled) h2 {
   font-family: var(--heading);
   font-weight: 500;
   color: var(--text-h);
 }
 
-h1 {
+:where(.pregled) h1 {
   font-size: 56px;
   letter-spacing: -1.68px;
   margin: 32px 0;
@@ -64,7 +64,7 @@ h1 {
   }
 }
 
-h2 {
+:where(.pregled) h2 {
   font-size: 24px;
   line-height: 118%;
   letter-spacing: -0.24px;
@@ -75,7 +75,7 @@ h2 {
   }
 }
 
-p {
+.pregled p {
   margin: 0;
 }
 
@@ -249,7 +249,7 @@ p {
 .pregled .hero {
   padding: 5rem 0;
   color: #fff;
-  background: linear-gradient(180deg, rgba(14, 58, 92, .6), rgba(14, 58, 92, .85)), url('/img/hero.jpg') center / cover, var(--pr-navy);
+  background: linear-gradient(180deg, rgba(14, 58, 92, .6), rgba(14, 58, 92, .85)), url('/img/hero.webp') center / cover, var(--pr-navy);
 }
 
 .pregled .hero-title {
@@ -632,22 +632,22 @@ p {
     border: none;
 }
 
-.accordion-button:not(.collapsed) {
+.pregled .accordion-button:not(.collapsed) {
     background-color: white;
 }
 
 
 /* Style.css NavBar */
 
-.nav-link:hover svg path {
+.pregled .nav-link:hover svg path {
     stroke: var(--pr-teal-hover);
 }
 
-.nav-item svg, .nav-item svg {
+.pregled .nav-item svg {
     margin-right: 7px;
 }
 
-.nav-item svg path {
+.pregled .nav-item svg path {
     transition: .3s;
 }
 

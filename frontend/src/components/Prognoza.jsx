@@ -1,12 +1,9 @@
-import { useStyles } from "../useStyles"
-import indexCss from '../styles/index.css?url';
 import { addDays, format } from "date-fns";
 import { hr } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import getWeatherDescription from "../utils/weatherDescription";
 
 function Prognoza({lat, lng, imeLuke, startDate = null, endDate = null}) {
-    useStyles(indexCss);
 
     const [weather, setWeather] = useState(null);
 
