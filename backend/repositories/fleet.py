@@ -64,7 +64,7 @@ def get_boat_busy_dates(id_boat, date_from, date_to):
 def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
     params = {"id": id_brod, "od": od, "do": do}
     upit = """
-        select r.id_rezervacije, k.ime, k.prezime, k.email, k.telefon,
+        select r.id_rezervacije, r.id_brod, k.ime, k.prezime, k.email, k.telefon,
             r.datum_preuzimanja, r.datum_povratka, r.status, b.naziv
         from rezervacija r
         join korisnik k on k.uuid = r.uuid

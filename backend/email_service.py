@@ -159,8 +159,8 @@ def send_cancellation_emails(reservations, reason: str):
 
             for reservation in reservations:
                 try:
-                    with open("cancellationTemplate.html", "r", encoding="utf-8") as file:
-                        template = Template(file.read())
+                    template_path = Path(__file__).with_name("cancellationTemplate.html")
+                    template = Template(template_path.read_text(encoding="utf-8"))
 
                     html_template = template.safe_substitute(
                         ime=(reservation.get('ime') or ''),
@@ -169,6 +169,10 @@ def send_cancellation_emails(reservations, reason: str):
                         od=reservation['datum_preuzimanja'],
                         do=reservation['datum_povratka'],
                         razlog=reason,
+                        fotografija_plovila=_reservation_photo_html({
+                            "ship_id": reservation.get("id_brod"),
+                            "ship_name": reservation.get("naziv") or "",
+                        }),
                         preporucena_plovila=insert_recommended(reservation)
                     )
 
