@@ -11,7 +11,7 @@ import ShipDetailsPage from './pages/ShipDetailsPage';
 import PlovilaPage from './pages/PlovilaPage';
 import Fleet from './pages/Fleet';
 
-import { RezervacijaStranica } from './privremeno/Stranice';
+import RezervacijaPage from './pages/RezervacijaPage';
 
 import Ucitavanje from './components/Ucitavanje';
 
@@ -57,7 +57,9 @@ function App() {
           <Route path='/fleet' element={<Fleet />} />
           <Route path='/fleet/novo' element={<NovoPlovilo />} />
         </Route>
-        <Route path="/rezervacija/:id" element={<RezervacijaStranica />} />
+        <Route element={<ProtectedRoute allowedRoles={['klijent']} user={user} />}>
+          <Route path='/rezervacija/:id' element={<RezervacijaPage />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
