@@ -210,22 +210,19 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
     }, [dateFrom, dateTo, passengers, phone, disabledDates, loading]);
 
     function changeDates(item) {
-        /* if (selectedDates + 1 === 2) {
-            setShowCalendar(false);
-            setSelectedDates(0);
-        } else {
-            setSelectedDates(selectedDates + 1);
-        } */
+        const rasponOdabran = focusRef.current[1] === 1 || !isSameDay(item.selection.startDate, item.selection.endDate);
         setDatesError(false);
         setState([item.selection]);
         setDateFrom(format(item.selection.startDate, 'yyyy-MM-dd'));
         setDateTo(format(item.selection.endDate, 'yyyy-MM-dd'));
         if (setStartDate && setEndDate) {
             // prvi klik postavi početak i kraj na isti dan; dok nije odabran i kraj, prognoze nema
-            const rasponOdabran = focusRef.current[1] === 1
-                || !isSameDay(item.selection.startDate, item.selection.endDate);
             setStartDate(rasponOdabran ? format(item.selection.startDate, 'yyyy-MM-dd') : null);
             setEndDate(rasponOdabran ? format(item.selection.endDate, 'yyyy-MM-dd') : null);
+        }
+
+        if (rasponOdabran) {
+            setShowCalendar(false);
         }
     }
 
