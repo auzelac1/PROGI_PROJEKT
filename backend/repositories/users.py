@@ -128,13 +128,19 @@ def alter_user(uuid: str, telefon: str = None, ime: str = None, prezime: str = N
             return azurirani_korisnik
 
 
-def provjeri_ulogu(trazena_uloga: str):
+#prima N uloga, korisnik mora imati barem jednu!
+def provjeri_ulogu(*trazene_uloge: str):
     def provjera(trenutni_korisnik=Depends(dohvati_trenutnog_korisnika)):
-        if trenutni_korisnik["uloga"].lower() != trazena_uloga.lower():
+        dopustene = {uloga.lower() for uloga in trazene_uloge}
+        if trenutni_korisnik["uloga"].lower() not in dopustene:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Pristup odbijen. Potrebna uloga: {trazena_uloga}",
+                detail=f"Pristup odbijen. Potrebne uloge: {', '.join(trazene_uloge)}",
             )
         return trenutni_korisnik
 
     return provjera
+
+
+
+

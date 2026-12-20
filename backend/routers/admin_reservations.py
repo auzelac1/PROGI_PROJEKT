@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, PositiveInt
 from email_service import send_cancellation_emails, send_change_email
 from repositories.admin_reservations import get_cancelled_reservations, update_reservation, get_all_reservations
-from repositories.users import provjeri_ulogu, dohvati_trenutnog_korisnika
+from repositories.users import provjeri_ulogu
 from datetime import date, time
 from typing import Literal
 from decimal import Decimal
