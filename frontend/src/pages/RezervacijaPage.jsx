@@ -1,15 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 import Alert from '../components/Alert';
 import OdabirTermina from '../components/OdabirTermina';
+import OdbrojavanjeBlokade from '../components/OdbrojavanjeBlokade';
 import Prognoza from '../components/Prognoza';
 import PublicFooter from '../components/PublicFooter';
 import PublicHeader from '../components/PublicHeader';
 import Ucitavanje from '../components/Ucitavanje';
+import OdabirUsluga from '../privremeno/OdabirUsluga';
 
 import { getBoat } from '../services/fleetServices';
-import { getCurrentHold, startHold } from '../services/reservationServices';
+import {
+  abandonHold,
+  confirmReservation,
+  getCurrentHold,
+  startHold
+} from '../services/reservationServices';
 import { porukaGreske } from '../utils/greske';
 
 export default function RezervacijaPage() {
@@ -24,6 +32,8 @@ export default function RezervacijaPage() {
   const [validateForm, setValidateForm] = useState(null);
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
+  const [odabraneUsluge, setOdabraneUsluge] = useState([]);
+  const [uspjeh, setUspjeh] = useState(null);
 
   useEffect(() => {
     let otkazano = false;
@@ -65,6 +75,35 @@ export default function RezervacijaPage() {
     }
   };
 
+  const odustani = async () => {
+    setGreska('');
+    try {
+      await abandonHold(blokada.reservation_id);
+      setBlokada(null);
+    } catch (err) {
+      setGreska(porukaGreske(err));
+    }
+  };
+
+  const rezerviraj = async () => {
+    setGreska('');
+    setRadi(true);
+    try {
+      const odgovor = await confirmReservation({
+        reservation_id: blokada.reservation_id,
+        ship_id: blokada.ship_id,
+        start_date: blokada.start_date,
+        end_date: blokada.end_date,
+        services: odabraneUsluge
+      });
+      setUspjeh(odgovor);
+    } catch (err) {
+      setGreska(porukaGreske(err));
+    } finally {
+      setRadi(false);
+    }
+  };
+
   if (!ucitano) {
     return (
       <main className='pregled section'>
@@ -89,6 +128,18 @@ export default function RezervacijaPage() {
     );
   }
 
+  if (uspjeh) {
+    return (
+      <main className='pregled'>
+        <PublicHeader />
+        <div className='container py-4'>
+          <h1 className='h3'>Rezervacija je potvrđena.</h1>
+        </div>
+        <PublicFooter />
+      </main>
+    );
+  }
+
   return (
     <main className='pregled'>
       <PublicHeader />
@@ -102,7 +153,52 @@ export default function RezervacijaPage() {
         )}
         {greska && <Alert alertText={greska} alertType='danger' onClose={() => setGreska('')} />}
         {blokada ? (
-          <p>Imate rezervaciju u tijeku.</p>
+          <>
+            <OdbrojavanjeBlokade
+              istjeceU={blokada.expires}
+              onOdustani={odustani}
+              onIsteklo={() => {}}
+            />
+            <div className='mb-3'>
+              <p className='mb-1'>
+                <strong>Plovilo: </strong>
+                {blokada.ship_name}
+              </p>
+              <p className='mb-1'>
+                <strong>Luka: </strong>
+                {ship.port.ime_luka}
+              </p>
+              <p className='mb-1'>
+                <strong>Termin: </strong>
+                {format(parseISO(blokada.start_date), 'dd.MM.yyyy') +
+                  ' - ' +
+                  format(parseISO(blokada.end_date), 'dd.MM.yyyy')}
+              </p>
+              <p className='mb-1'>
+                <strong>Broj osoba: </strong>
+                {blokada.num_of_people}
+              </p>
+            </div>
+            <Prognoza
+              lat={ship.port.lat}
+              lng={ship.port.lng}
+              imeLuke={ship.port.ime_luka}
+              startDate={blokada.start_date}
+              endDate={blokada.end_date}
+            />
+            <OdabirUsluga
+              usluge={ship.services}
+              cijenaDan={ship.basics.cijena_dan}
+              brojDana={
+                differenceInCalendarDays(parseISO(blokada.end_date), parseISO(blokada.start_date)) + 1
+              }
+              idRezervacije={blokada.reservation_id}
+              onPromjena={setOdabraneUsluge}
+            />
+            <button type='button' className='btn btn-primary' onClick={rezerviraj} disabled={radi}>
+              {radi ? 'Radim…' : 'Rezerviraj'}
+            </button>
+          </>
         ) : (
           <>
             <OdabirTermina
