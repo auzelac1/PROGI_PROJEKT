@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 
 import Alert from '../components/Alert';
@@ -9,6 +9,7 @@ import Prognoza from '../components/Prognoza';
 import PublicFooter from '../components/PublicFooter';
 import PublicHeader from '../components/PublicHeader';
 import Ucitavanje from '../components/Ucitavanje';
+import BlokadaUTijeku from '../privremeno/BlokadaUTijeku';
 import OdabirUsluga from '../privremeno/OdabirUsluga';
 
 import { getBoat } from '../services/fleetServices';
@@ -20,8 +21,40 @@ import {
 } from '../services/reservationServices';
 import { porukaGreske } from '../utils/greske';
 
+const PORUKE = {
+  not_found: 'Plovilo ne postoji.',
+  capacity_exceeded: 'Odabrani broj osoba premašuje kapacitet plovila.',
+  unavailable: 'Odabrani termin više nije dostupan. Odaberite neki drugi termin.',
+  inactive: 'Plovilo trenutno nije dostupno za rezervaciju.',
+  expired: 'Vaša blokada termina je istekla. Odaberite termin ponovno.',
+  hold_exists: 'Već imate rezervaciju u tijeku.',
+  invalid_service: 'Odabrana dodatna usluga nije dostupna za ovo plovilo.',
+  already_confirmed: 'Ova rezervacija je već potvrđena.'
+};
+
+function kodGreske(err) {
+  return err && err.data ? err.data.detail : null;
+}
+
+function porukaRezervacije(err) {
+  const kod = kodGreske(err);
+  if (typeof kod === 'string' && PORUKE[kod]) return PORUKE[kod];
+  return porukaGreske(err);
+}
+
+function ocistiUsluge(idRezervacije) {
+  try {
+    sessionStorage.removeItem('rezervacija-usluge-' + idRezervacije);
+  } catch {
+    return;
+  }
+}
+
 export default function RezervacijaPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const nastavak = searchParams.get('nastavak') === '1';
   const [ship, setShip] = useState(undefined);
   const [blokada, setBlokada] = useState(null);
   const [ucitano, setUcitano] = useState(false);
@@ -54,6 +87,18 @@ export default function RezervacijaPage() {
     };
   }, [id]);
 
+  const obradiGresku = (err) => {
+    const kod = kodGreske(err);
+    if (kod === 'already_confirmed') {
+      navigate('/my-reservations', { state: { poruka: PORUKE.already_confirmed } });
+      return;
+    }
+    if (kod === 'unavailable' || kod === 'inactive' || kod === 'expired') {
+      setBlokada(null);
+    }
+    setGreska(porukaRezervacije(err));
+  };
+
   const nastavi = async () => {
     setGreska('');
     if (!validateForm) return;
@@ -67,9 +112,17 @@ export default function RezervacijaPage() {
         end_date: odabir.do,
         num_of_people: odabir.brojOsoba
       });
+      setSearchParams(
+        (prethodni) => {
+          const novi = new URLSearchParams(prethodni);
+          novi.set('nastavak', '1');
+          return novi;
+        },
+        { replace: true }
+      );
       setBlokada(nova);
     } catch (err) {
-      setGreska(porukaGreske(err));
+      obradiGresku(err);
     } finally {
       setRadi(false);
     }
@@ -81,7 +134,7 @@ export default function RezervacijaPage() {
       await abandonHold(blokada.reservation_id);
       setBlokada(null);
     } catch (err) {
-      setGreska(porukaGreske(err));
+      obradiGresku(err);
     }
   };
 
@@ -96,9 +149,10 @@ export default function RezervacijaPage() {
         end_date: blokada.end_date,
         services: odabraneUsluge
       });
+      ocistiUsluge(blokada.reservation_id);
       setUspjeh(odgovor);
     } catch (err) {
-      setGreska(porukaGreske(err));
+      obradiGresku(err);
     } finally {
       setRadi(false);
     }
@@ -134,11 +188,21 @@ export default function RezervacijaPage() {
         <PublicHeader />
         <div className='container py-4'>
           <h1 className='h3'>Rezervacija je potvrđena.</h1>
+          {!uspjeh[1] && (
+            <p className='alert alert-warning'>
+              Potvrda e-poštom nije poslana, ali vaša rezervacija vrijedi.
+            </p>
+          )}
+          <Link to='/my-reservations' className='btn btn-primary'>
+            Moje rezervacije
+          </Link>
         </div>
         <PublicFooter />
       </main>
     );
   }
+
+  const zaNastavak = nastavak && blokada && blokada.ship_id === ship.basics.id_brod;
 
   return (
     <main className='pregled'>
@@ -152,7 +216,8 @@ export default function RezervacijaPage() {
           <Alert alertText={greskaTermina} alertType='danger' onClose={() => setGreskaTermina(false)} />
         )}
         {greska && <Alert alertText={greska} alertType='danger' onClose={() => setGreska('')} />}
-        {blokada ? (
+        {blokada && !zaNastavak && <BlokadaUTijeku blokada={blokada} samoPoruka />}
+        {zaNastavak && (
           <>
             <OdbrojavanjeBlokade
               istjeceU={blokada.expires}
@@ -199,7 +264,8 @@ export default function RezervacijaPage() {
               {radi ? 'Radim…' : 'Rezerviraj'}
             </button>
           </>
-        ) : (
+        )}
+        {!blokada && (
           <>
             <OdabirTermina
               idBrod={ship.basics.id_brod}
