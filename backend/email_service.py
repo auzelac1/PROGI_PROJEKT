@@ -196,7 +196,9 @@ def send_cancellation_emails(reservations, reason: str):
     return failed
 
 
-def send_confirmation_email(reservation, email) -> bool:
+def _send_reservation_email(reservation, email, subject, title, introduction) -> bool:
+    # potvrda i izmjena koriste isti prikaz podataka i isti način slanja,
+    # uvedena polja subject, title, introduction za cisci prikaz
     # rezervacija je vec spremljena. greska maila ne smije ponistiti potvrdu.
     accepted = False
     try:
@@ -210,6 +212,8 @@ def send_confirmation_email(reservation, email) -> bool:
 
         services = ", ".join(reservation["services"]) or "Bez dodatnih usluga"
         values = {
+            "naslov": title,
+            "uvod": introduction,
             "rezervacija": str(reservation["reservation_id"]),
             "plovilo": reservation["ship_name"],
             "luka": reservation["port_name"],
@@ -228,9 +232,9 @@ def send_confirmation_email(reservation, email) -> bool:
         message = EmailMessage()
         message["From"] = sender
         message["To"] = email
-        message["Subject"] = f"Potvrda rezervacije #{values['rezervacija']}"
+        message["Subject"] = f"{subject} #{values['rezervacija']}"
         message.set_content(
-            "Poštovana/Poštovani,\n\nVaša rezervacija je potvrđena.\n\n"
+            f"Poštovana/Poštovani,\n\n{introduction}\n\n"
             f"Broj rezervacije: {values['rezervacija']}\n"
             f"Plovilo: {values['plovilo']}\n"
             f"Matična luka: {values['luka']}\n"
@@ -256,5 +260,38 @@ def send_confirmation_email(reservation, email) -> bool:
     return accepted
 
 
+def send_confirmation_email(reservation, email) -> bool:
+    return _send_reservation_email(
+        reservation,
+        email,
+        subject="Potvrda rezervacije",
+        title="Vaša rezervacija je potvrđena",
+        introduction="Hvala Vam na povjerenju. Vaša rezervacija uspješno je potvrđena.",
+    )
+
 def send_change_email(reservation):
-    raise NotImplementedError
+    contact = {
+        "id_rezervacije": reservation.get("reservation_id"),
+        "ime": reservation.get("client_firstname"),
+        "prezime": reservation.get("client_lastname"),
+        "email": reservation.get("client_email"),
+        "telefon": reservation.get("client_tel_num"),
+    }
+
+    try:
+        # AdminReservation ima parove [id, naziv] a predloazk treba nazive
+        email_reservation = dict(reservation)
+        email_reservation["services"] = [name for service_id, name in reservation["services"]]
+        sent = _send_reservation_email(
+            email_reservation,
+            reservation["client_email"],
+            subject="Izmjena rezervacije",
+            title="Vaša rezervacija je izmijenjena",
+            introduction=f"Došlo je do izmjene u Vašoj rezervaciji br. {reservation['reservation_id']}. "
+                "Ovo su novi podaci:",
+        )
+    except Exception:
+        # ni priprema podataka za mail ne smije srusit spremljenu izmjenu
+        return [contact]
+
+    return [] if sent else [contact]
