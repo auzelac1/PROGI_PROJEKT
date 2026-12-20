@@ -11,6 +11,14 @@ def lock_boat(conn, id_brod):
 def get_photos(conn, id_brod):
     return conn.execute("SELECT url_foto, redoslijed FROM fotografija WHERE id_brod = %s ORDER BY redoslijed", (id_brod,)).fetchall()
 
+def get_cover_photo(id_brod):
+    with get_connection() as conn:
+        photo = conn.execute(
+            "SELECT url_foto FROM fotografija WHERE id_brod = %s ORDER BY redoslijed LIMIT 1",
+            (id_brod,),
+        ).fetchone()
+    return photo["url_foto"] if photo else None
+
 def add_photos(conn, id_brod, files):
     uploaded = []
     try:

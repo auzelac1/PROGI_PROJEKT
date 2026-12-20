@@ -5,6 +5,7 @@ from email.message import EmailMessage
 from string import Template
 from html import escape
 from pathlib import Path
+from repositories.photos import get_cover_photo
 
 def insert_recommended(reservation):
     ships = [] #Potrebno napisati funkciju koja pronalazi do 3 broda koja se mogu preporučiti za pojedinu rezervaciju i sprema ih u ships
@@ -196,6 +197,23 @@ def send_cancellation_emails(reservations, reason: str):
     return failed
 
 
+def _reservation_photo_html(reservation):
+    # uz mail se salje cover slika za taj brod, tj ako postoji
+    try:
+        photo_url = get_cover_photo(reservation["ship_id"])
+        if not photo_url:
+            return ""
+        return (
+            '<p style="margin:20px 0;">'
+            f'<img src="{escape(photo_url, quote=True)}" '
+            f'alt="{escape(reservation["ship_name"], quote=True)}" width="700" '
+            'style="display:block;width:100%;max-width:700px;height:auto;border:0;border-radius:12px;">'
+            '</p>'
+        )
+    except Exception:
+        return ""
+
+
 def _send_reservation_email(reservation, email, subject, title, introduction) -> bool:
     # potvrda i izmjena koriste isti prikaz podataka i isti način slanja,
     # uvedena polja subject, title, introduction za cisci prikaz
@@ -227,7 +245,9 @@ def _send_reservation_email(reservation, email, subject, title, introduction) ->
         }
         template_path = Path(__file__).with_name("confirmationTemplate.html")
         template = Template(template_path.read_text(encoding="utf-8"))
-        html = template.substitute({key: escape(value) for key, value in values.items()})
+        html_values = {key: escape(value) for key, value in values.items()}
+        html_values["fotografija_plovila"] = _reservation_photo_html(reservation)
+        html = template.substitute(html_values)
 
         message = EmailMessage()
         message["From"] = sender
