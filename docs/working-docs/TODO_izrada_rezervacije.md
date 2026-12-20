@@ -196,14 +196,14 @@ Datoteke: `backend/email_service.py`, `backend/confirmationTemplate.html`.
 
 **Nove datoteke:**
 
-- [ ] `services/reservationServices.js`: svih pet ruta iz tablice, sa zaglavljem `Authorization: Bearer` (kao `adminFleetServices.js`); greška nosi `status` i `data`, da stranica može čitati kod iz `data.detail`. `DELETE` vraća `204` bez tijela (ne pozivati `response.json()`). *(Radi se prvo; koristi ga i Ana B.)*
-- [ ] `pages/RezervacijaPage.jsx` na `/rezervacija/:id` (zamjenjuje privremenu `RezervacijaStranica` iz `privremeno/Stranice.jsx`), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`. Stranica je niz stanja:
+- [x] `services/reservationServices.js`: svih pet ruta iz tablice, sa zaglavljem `Authorization: Bearer` (kao `adminFleetServices.js`); greška nosi `status` i `data`, da stranica može čitati kod iz `data.detail`. `DELETE` vraća `204` bez tijela (ne pozivati `response.json()`). *(Radi se prvo; koristi ga i Ana B.)*
+- [x] `pages/RezervacijaPage.jsx` na `/rezervacija/:id` (zamjenjuje privremenu `RezervacijaStranica` iz `privremeno/Stranice.jsx`), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["klijent"]} …>`. Stranica je niz stanja:
   - **otvaranje:** `GET current`. Ako je odgovor `null` → odabir. Ako blokada postoji i stranica je otvorena **za nastavak** (adresa nosi oznaku, npr. `?nastavak=1`; postavlja je gumb „Nastavi rezervaciju” u Mojim rezervacijama, a stranica je doda u adresu i nakon „Nastavi”, da preživi osvježavanje) → stanje blokade. Inače (došlo se preko „Rezerviraj”, bilo koje plovilo) → Anina `BlokadaUTijeku` sa `samoPoruka` i bez odabira termina;
   - **odabir:** podaci plovila, Ianova `OdabirTermina` i ispod nje Ianova `Prognoza` (datumi koje stranica čuva u svom stanju: `useState` za početak i kraj, a njihove funkcije za postavljanje predaje `OdabirTermina` kao `setStartDate` i `setEndDate`; dok nisu odabrana oba datuma, oba su `null`); „Nastavi” → `await validate()` (funkcija iz `setValidateForm`); ako vrati `false`, ništa (greške su već ispod polja), inače `POST /api/reservations/proceed` s `{ship_id, start_date, end_date, num_of_people}` iz vraćenog `{od, do, brojOsoba}`; odgovor (`201`) je blokada u istom obliku kao `GET current`;
   - **blokada:** sažetak termina na vrhu (plovilo, luka, datumi, broj osoba; zaključano, bez kalendara), Ianova `OdbrojavanjeBlokade` (`istjeceU` = `expires`), Ianova `Prognoza` (datumi iz blokade: `start_date`, `end_date`), Anina `OdabirUsluga`, „Odustani” → `DELETE /api/reservations/{reservation_id}`, „Rezerviraj” → `POST /api/reservations/confirm` s `{reservation_id, ship_id, start_date, end_date, services: [id, …]}`;
   - **uspjeh:** odgovor je `[rezervacija, mail_sent]`; poruka, napomena ako je `mail_sent` `false`, poveznica na Moje rezervacije; obrisati odabir usluga iz `sessionStorage`;
   - **poruke** po kodu iz `data.detail`: `not_found` („Plovilo ne postoji.”), `capacity_exceeded` (2a), `unavailable` (2b, 4b), `inactive` (4b), `expired` (4a), `hold_exists`, `invalid_service`, a za `400` s porukom prikazati sam tekst. Nakon `unavailable`, `inactive` i `expired` povratak na odabir. Za `already_confirmed` poruka „Ova rezervacija je već potvrđena.” i preusmjeravanje na Moje rezervacije.
-- [ ] Izgled kao javne stranice (`PublicHeader`, `index.css`), ruta izvan `Layout`-a, kao `/plovila`.
+- [x] Izgled kao javne stranice (`PublicHeader`, `index.css`), ruta izvan `Layout`-a, kao `/plovila`.
 
 ## Frontend — Ana Bartulović
 
