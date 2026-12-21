@@ -9,3 +9,5 @@ __pycache__/
 .vercel/
 lokalno-postavljanje.md
 tests/
+.pytest_cache/
+test-results/
