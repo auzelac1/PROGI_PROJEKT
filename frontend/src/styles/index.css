@@ -663,6 +663,10 @@ body:has(.pregled) {
     position: relative;
 }
 
+.calendar-wrapper input {
+  cursor: context-menu;
+}
+
 .calendar-popup {
     position: absolute;
     top: calc(100% + 5px);

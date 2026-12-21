@@ -257,14 +257,14 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
     return (
         <div className="">
             <div className="row">
-                <div className={`col-md-${phoneInput ? '3' : '4'} calendar-wrapper`} ref={calRef}>
-                    <label className="form-label small text-muted fw-bold text-start d-block mb-1">Datum preuzimanja</label>
+                <div className={`col-md-${phoneInput ? '4' : '6'} calendar-wrapper`} ref={calRef}>
+                    <label className="form-label small text-muted fw-bold text-start d-block mb-1">Razdoblje rezervacije</label>
                     <div className={`input-group border rounded-3 bg-light ${datesError ? 'is-invalid' : ''}`}>
                         <input
-                            type="date"
+                            type="text"
                             className={`form-control bg-transparent shadow-none ${datesError ? 'is-invalid' : ''}`}
                             placeholder="dd. mm. yyyy."
-                            value={dateFrom}
+                            value={dateFrom && dateTo ? `${format(new Date(dateFrom), 'dd. MM. yyyy.')} - ${format(new Date(dateTo), 'dd. MM. yyyy.')}` : `Kliknite ovdje za odabir datuma polaska i povratka.`}
                             readOnly={true}
                             disabled={loading}
                             onClick={() => { focusRef.current = [0, 0]; setShowCalendar((prev) => !prev); }}
@@ -303,25 +303,11 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                             />
                         </div>
                     )}
-                </div>
-                <div className={`col-md-${phoneInput ? '3' : '4'}`}>
-                    <label className="form-label small text-muted fw-bold text-start d-block mb-1">Datum povratka</label>
-                    <div className={`input-group border rounded-3 bg-light ${datesError ? 'is-invalid' : ''}`}>
-                        <input
-                            type="date"
-                            className={`form-control bg-transparent shadow-none ${datesError ? 'is-invalid' : ''}`}
-                            placeholder="dd. mm. yyyy."
-                            value={dateTo}
-                            readOnly={true}
-                            disabled={loading}
-                            onClick={() => { focusRef.current = [0, 0]; setShowCalendar((prev) => !prev); }}
-                        />
-                    </div>
                     {datesError && <div className="invalid-feedback">
                         {datesError}
                     </div>}
                 </div>
-                <div className={`col-md-${phoneInput ? '3' : '4'}`}>
+                <div className={`col-md-${phoneInput ? '4' : '6'}`}>
                     <label className="form-label small text-muted fw-bold text-start d-block mb-1">Broj osoba</label>
                     <div className={`input-group border rounded-3 bg-light ${passengersError ? 'is-invalid' : ''}`}>
                         <input
@@ -339,7 +325,7 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                         {passengersError}
                     </div>}
                 </div>
-                <div className={`col-md-${phoneInput ? '3' : ' d-none'}`} >
+                <div className={`col-md-${phoneInput ? '4' : ' d-none'}`} >
                     <label className="form-label small text-muted fw-bold text-start d-block mb-1">Broj telefona</label>
                     <div className={`input-group border rounded-3 bg-light ${phoneError ? 'is-invalid' : ''}`}>
                         <input
