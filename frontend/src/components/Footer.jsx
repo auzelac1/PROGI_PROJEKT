@@ -7,7 +7,7 @@ function Footer() {
             <div className="container poppins">
                 <div className="row">
                     <div className="col-md-4">
-                        <h3 className="fw-bold">Natalia Yachting</h3>
+                        <h3 className="fw-bold">Natalia Charter</h3>
                         <p>Sva prava pridržana &copy; 2026.</p>
                     </div>
                     <div className="col-md-4">
