@@ -5,6 +5,7 @@ from email.message import EmailMessage
 from string import Template
 from html import escape
 from pathlib import Path
+from repositories.photos import get_cover_photo
 
 def insert_recommended(reservation):
     ships = [] #Potrebno napisati funkciju koja pronalazi do 3 broda koja se mogu preporučiti za pojedinu rezervaciju i sprema ih u ships
@@ -158,8 +159,8 @@ def send_cancellation_emails(reservations, reason: str):
 
             for reservation in reservations:
                 try:
-                    with open("cancellationTemplate.html", "r", encoding="utf-8") as file:
-                        template = Template(file.read())
+                    template_path = Path(__file__).with_name("cancellationTemplate.html")
+                    template = Template(template_path.read_text(encoding="utf-8"))
 
                     html_template = template.safe_substitute(
                         ime=(reservation.get('ime') or ''),
@@ -168,6 +169,10 @@ def send_cancellation_emails(reservations, reason: str):
                         od=reservation['datum_preuzimanja'],
                         do=reservation['datum_povratka'],
                         razlog=reason,
+                        fotografija_plovila=_reservation_photo_html({
+                            "ship_id": reservation.get("id_brod"),
+                            "ship_name": reservation.get("naziv") or "",
+                        }),
                         preporucena_plovila=insert_recommended(reservation)
                     )
 
@@ -196,7 +201,26 @@ def send_cancellation_emails(reservations, reason: str):
     return failed
 
 
-def send_confirmation_email(reservation, email) -> bool:
+def _reservation_photo_html(reservation):
+    # uz mail se salje cover slika za taj brod, tj ako postoji
+    try:
+        photo_url = get_cover_photo(reservation["ship_id"])
+        if not photo_url:
+            return ""
+        return (
+            '<p style="margin:20px 0;">'
+            f'<img src="{escape(photo_url, quote=True)}" '
+            f'alt="{escape(reservation["ship_name"], quote=True)}" width="700" '
+            'style="display:block;width:100%;max-width:700px;height:auto;border:0;border-radius:12px;">'
+            '</p>'
+        )
+    except Exception:
+        return ""
+
+
+def _send_reservation_email(reservation, email, subject, title, introduction) -> bool:
+    # potvrda i izmjena koriste isti prikaz podataka i isti način slanja,
+    # uvedena polja subject, title, introduction za cisci prikaz
     # rezervacija je vec spremljena. greska maila ne smije ponistiti potvrdu.
     accepted = False
     try:
@@ -210,6 +234,8 @@ def send_confirmation_email(reservation, email) -> bool:
 
         services = ", ".join(reservation["services"]) or "Bez dodatnih usluga"
         values = {
+            "naslov": title,
+            "uvod": introduction,
             "rezervacija": str(reservation["reservation_id"]),
             "plovilo": reservation["ship_name"],
             "luka": reservation["port_name"],
@@ -223,14 +249,16 @@ def send_confirmation_email(reservation, email) -> bool:
         }
         template_path = Path(__file__).with_name("confirmationTemplate.html")
         template = Template(template_path.read_text(encoding="utf-8"))
-        html = template.substitute({key: escape(value) for key, value in values.items()})
+        html_values = {key: escape(value) for key, value in values.items()}
+        html_values["fotografija_plovila"] = _reservation_photo_html(reservation)
+        html = template.substitute(html_values)
 
         message = EmailMessage()
         message["From"] = sender
         message["To"] = email
-        message["Subject"] = f"Potvrda rezervacije #{values['rezervacija']}"
+        message["Subject"] = f"{subject} #{values['rezervacija']}"
         message.set_content(
-            "Poštovana/Poštovani,\n\nVaša rezervacija je potvrđena.\n\n"
+            f"Poštovana/Poštovani,\n\n{introduction}\n\n"
             f"Broj rezervacije: {values['rezervacija']}\n"
             f"Plovilo: {values['plovilo']}\n"
             f"Matična luka: {values['luka']}\n"
@@ -256,5 +284,38 @@ def send_confirmation_email(reservation, email) -> bool:
     return accepted
 
 
+def send_confirmation_email(reservation, email) -> bool:
+    return _send_reservation_email(
+        reservation,
+        email,
+        subject="Potvrda rezervacije",
+        title="Vaša rezervacija je potvrđena",
+        introduction="Hvala Vam na povjerenju. Vaša rezervacija uspješno je potvrđena.",
+    )
+
 def send_change_email(reservation):
-    raise NotImplementedError
+    contact = {
+        "id_rezervacije": reservation.get("reservation_id"),
+        "ime": reservation.get("client_firstname"),
+        "prezime": reservation.get("client_lastname"),
+        "email": reservation.get("client_email"),
+        "telefon": reservation.get("client_tel_num"),
+    }
+
+    try:
+        # AdminReservation ima parove [id, naziv] a predloazk treba nazive
+        email_reservation = dict(reservation)
+        email_reservation["services"] = [name for service_id, name in reservation["services"]]
+        sent = _send_reservation_email(
+            email_reservation,
+            reservation["client_email"],
+            subject="Izmjena rezervacije",
+            title="Vaša rezervacija je izmijenjena",
+            introduction=f"Došlo je do izmjene u Vašoj rezervaciji br. {reservation['reservation_id']}. "
+                "Ovo su novi podaci:",
+        )
+    except Exception:
+        # ni priprema podataka za mail ne smije srusit spremljenu izmjenu
+        return [contact]
+
+    return [] if sent else [contact]

@@ -105,6 +105,11 @@ def get_reservations(status: Literal["potvrdena", "otkazana"] | None=None, date_
                     date_to: date | None=None, search: str | None=None):
     
     #provjera upita prije baze - napravi
+    if date_from is not None and date_to is not None and date_to < date_from:
+        raise HTTPException(400, "Kraj razdoblja ne smije biti prije početka.")
+
+    if search is not None:
+        search = search.strip() or None
 
     return get_all_reservations(status, date_from, date_to, search)
 

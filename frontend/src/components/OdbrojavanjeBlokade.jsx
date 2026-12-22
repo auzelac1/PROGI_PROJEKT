@@ -1,15 +1,11 @@
 import { differenceInSeconds } from "date-fns";
 import { useEffect, useState } from "react";
-import Alert from "./Alert";
 
 function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2026-12-16T21:08:00+01:00"}
     
     const [secondsDifference, setSecondsDifference] = useState(differenceInSeconds(new Date(istjeceU), new Date()));
     const [isteklo, setIsteklo] = useState(false);
     const [odustao, setOdustao] = useState(false);
-
-    const [istekloAlert, setIstekloAlert] = useState(false);
-    const [odustaoAlert, setOdustaoAlert] = useState(false);
 
     useEffect(() => {
 
@@ -24,7 +20,6 @@ function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2
             } else {
                 setSecondsDifference(0);
                 setIsteklo(true);
-                setIstekloAlert(true);
 
                 onIsteklo(true);
             }
@@ -39,7 +34,6 @@ function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2
 
     function odustaniOdRezervacije() {
         setOdustao(true);
-        setOdustaoAlert(true);
         setSecondsDifference(0);
         onOdustani(true);
     }
@@ -65,8 +59,6 @@ function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2
                 </span>
                 <button className="btn btn-outline-secondary back-link" disabled={isteklo || odustao} onClick={() => odustaniOdRezervacije()}>Odustani</button>
             </div>
-            {istekloAlert && <Alert onClose={() => setIstekloAlert(false)} alertType={'danger'} alertText={[<strong>Vaše vrijeme za rezervaciju je isteklo.</strong>, ' Možete nastaviti s rezervacijom, no Vaša rezervacija više nema prioritet nad drugima.']}/>}
-            {odustaoAlert && <Alert onClose={() => setOdustaoAlert(false)} alertType={'danger'} alertText={[<strong>Odustali ste od izrade rezervacije.</strong>, ' Započetu rezervaciju možete nastaviti uređivati, no ona više neće imati prioritet nad drugima.']}/>}
         </div>
     )
 }

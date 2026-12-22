@@ -239,8 +239,10 @@ NF-02 traži da sučelje radi na računalu, tabletu i mobitelu. Za prvu predaju 
 
 Tjedan 7 traži osnovna ispitivanja. Za prvu predaju testovi samo čitaju podatke (`GET`), jer se koristi ista baza kao za demonstraciju; testove koji mijenjaju podatke (npr. `PATCH /api/users/{uuid}`) ostaviti za kasnije ili za zasebnu bazu. Većina ruta još nije na `main`: odmah se može postaviti `pytest`, testirati `/api/health` i pisati ručne scenarije, a testovi za plovila i korisnike pišu se kad te rute dođu na `main`.
 
-- [ ] **Postaviti automatske testove backenda:** `pytest` i FastAPI `TestClient` u mapi `backend/tests/`; `pytest` dodati u `backend/requirements.txt`; u `docs/upute.md` dopisati kako se testovi pokreću.
+- [x] **Postaviti infrastrukturu automatskih testova backenda:** `pytest.ini`, zasebni `backend/requirements-test.txt` s `pytest` i GitHub Actions workflow `.github/workflows/tests.yml` postoje. Testne ovisnosti odvojene su od produkcijskih.
+- [x] **Lokalni testovi s FastAPI `TestClient`:** postoje `conftest.py`, `test_health.py`, `test_boats_local.py` i `test_users.py`. Lokalna provjera 22. 12. 2026.: `36 passed, 1 skipped`.
 - [ ] **Testovi backenda** (prijedlog, prema testnim podacima iz `db/migrations/002_test_data.sql`):
+  - **Djelomično gotovo lokalno:** health rute, prosljeđivanje filtara, nevaljani i granični unosi, oblik detalja plovila, odgovor `404` i korisnici bez prijave imaju testove sa zamjenama repozitorija. Provjere stvarne dostupnosti, aktivnih plovila i SQL filtriranja prema testnoj bazi ostaju otvorene.
   - `/api/health` i `/api/health/db` vraćaju `200`
   - `/api/boats` bez filtara vraća samo aktivna plovila (neaktivni Neptun nije u rezultatima)
   - `/api/boats` s datumima unutar nedostupnosti ne vraća to plovilo (Galeb je nedostupan od 1. 11. 2026. do 31. 3. 2027.)
@@ -249,10 +251,11 @@ Tjedan 7 traži osnovna ispitivanja. Za prvu predaju testovi samo čitaju podatk
   - `/api/boats/{id}` za postojeće plovilo vraća `basics`, `model`, `port`, `equipment`, `services`, `photos`; za nepostojeće i neaktivno (Neptun) vraća `404`
   - `/api/users` bez prijave vraća `401` (kad Antonija napravi rute)
 - [ ] **Ručni scenariji za frontend:** za prijavu, profil (uređivanje imena, prezimena i telefona), upravljanje korisnicima, istaknuta plovila, detalje plovila i pregled plovila zapisati korake i očekivani rezultat, proći ih u pregledniku (i na uskom ekranu, vidi *Responzivnost*) i zapisati stvarni rezultat.
+  - **Djelomično gotovo:** `docs/5-Ispitivanje.md` već bilježi provedene provjere prijave, pretrage, kalendara, nepostojećeg plovila, ovlasti i responzivnosti početne i kataloga. To nije provjera cijele aplikacije ni rezervacijskog toka.
 - [ ] **Obavezno uz testiranje ispuniti dokumentaciju:**
-  - napisati `docs/5-Ispitivanje.md` (već predviđen u `docs/Home.md`: pristup ispitivanju, stvarni rezultati i poznati nedostaci); upisivati samo testove koji stvarno postoje i rezultate koji su stvarno dobiveni
-  - u `docs/2-Analiza-zahtjeva.md`, u tablici sljedivosti, popuniti stupac „Ispitivanje ili provjera” za zahtjeve koji su ispitani (naziv testa ili ručnog scenarija)
-  - poznate nedostatke koji se ne poprave do predaje (npr. neispunjene stavke iz ovog dokumenta) navesti u `5-Ispitivanje.md`
+  - [x] Napisan je početni `docs/5-Ispitivanje.md`: pristup ispitivanju, zabilježeni rezultati i poznata ograničenja.
+  - [x] U `docs/2-Analiza-zahtjeva.md` popunjene su poveznice na postojeće provjere u stupcu „Ispitivanje ili provjera”.
+  - [ ] Ažurirati poglavlje 5 i sljedivost prema trenutačnim testovima i novim funkcionalnostima: reference na CT-01/CT-02 još vode na `test_boats.py`, koji je sada samo preskočeni predložak; stvarne lokalne provjere su u `test_boats_local.py`. Rezervacijske scenarije označiti provedenima tek nakon izvođenja.
 
 ---
 

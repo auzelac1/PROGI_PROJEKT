@@ -4,6 +4,7 @@ psycopg[binary]
 python-dotenv
 authlib
 httpx
+httpx2
 itsdangerous
 python-jose[cryptography]
 python-multipart
