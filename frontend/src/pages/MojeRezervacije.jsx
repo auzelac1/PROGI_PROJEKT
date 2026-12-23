@@ -5,8 +5,6 @@ import PregledModal from '../components/PregledModal';
 import Ucitavanje from '../components/Ucitavanje';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
-import { useStyles } from '../useStyles';
-import indexCss from '../styles/index.css?url';
 import { eur } from '../utils/format';
 import { datum, vrijeme } from '../utils/datumi';
 import { getMyReservations, abandonHold } from '../services/reservationServices';
@@ -60,7 +58,6 @@ function Skupina({ naslov, rezervacije, oznaka }) {
 }
 
 export default function MojeRezervacije() {
-  useStyles(indexCss);
 
   const navigate = useNavigate();
   const { state } = useLocation();
