@@ -12,6 +12,7 @@ import PlovilaPage from './pages/PlovilaPage';
 import Fleet from './pages/Fleet';
 
 import RezervacijaPage from './pages/RezervacijaPage';
+import MojeRezervacije from './pages/MojeRezervacije';
 
 import Ucitavanje from './components/Ucitavanje';
 
@@ -59,6 +60,7 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['klijent']} user={user} />}>
           <Route path='/rezervacija/:id' element={<RezervacijaPage />} />
+          <Route path='/my-reservations' element={<MojeRezervacije />} />
         </Route>
       </Routes>
     </BrowserRouter>
