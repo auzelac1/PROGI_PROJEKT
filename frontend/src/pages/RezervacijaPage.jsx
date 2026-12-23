@@ -9,8 +9,8 @@ import Prognoza from '../components/Prognoza';
 import PublicFooter from '../components/PublicFooter';
 import PublicHeader from '../components/PublicHeader';
 import Ucitavanje from '../components/Ucitavanje';
-import BlokadaUTijeku from '../privremeno/BlokadaUTijeku';
-import OdabirUsluga from '../privremeno/OdabirUsluga';
+import BlokadaUTijeku from '../components/BlokadaUTijeku';
+import OdabirUsluga from '../components/OdabirUsluga';
 
 import { getBoat } from '../services/fleetServices';
 import {
