@@ -67,6 +67,7 @@ export default function RezervacijaPage() {
   const [endDate, setEndDate] = useState(null);
   const [odabraneUsluge, setOdabraneUsluge] = useState([]);
   const [uspjeh, setUspjeh] = useState(null);
+  const [informacija, setInformacija] = useState('');
 
   useEffect(() => {
     let otkazano = false;
@@ -99,8 +100,15 @@ export default function RezervacijaPage() {
     setGreska(porukaRezervacije(err));
   };
 
+  const istekla = () => {
+    setBlokada(null);
+    setInformacija('');
+    setGreska(PORUKE.expired);
+  };
+
   const nastavi = async () => {
     setGreska('');
+    setInformacija('');
     if (!validateForm) return;
     const odabir = await validateForm();
     if (!odabir) return;
@@ -133,6 +141,7 @@ export default function RezervacijaPage() {
     try {
       await abandonHold(blokada.reservation_id);
       setBlokada(null);
+      setInformacija('Odustali ste od rezervacije. Termin je oslobođen.');
     } catch (err) {
       obradiGresku(err);
     }
@@ -216,13 +225,16 @@ export default function RezervacijaPage() {
           <Alert alertText={greskaTermina} alertType='danger' onClose={() => setGreskaTermina(false)} />
         )}
         {greska && <Alert alertText={greska} alertType='danger' onClose={() => setGreska('')} />}
+        {informacija && (
+          <Alert alertText={informacija} alertType='info' onClose={() => setInformacija('')} />
+        )}
         {blokada && !zaNastavak && <BlokadaUTijeku blokada={blokada} samoPoruka />}
         {zaNastavak && (
           <>
             <OdbrojavanjeBlokade
               istjeceU={blokada.expires}
               onOdustani={odustani}
-              onIsteklo={() => {}}
+              onIsteklo={istekla}
             />
             <div className='mb-3'>
               <p className='mb-1'>
