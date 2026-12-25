@@ -228,7 +228,8 @@ export default function RezervacijaPage() {
         {informacija && (
           <Alert alertText={informacija} alertType='info' onClose={() => setInformacija('')} />
         )}
-        {blokada && !zaNastavak && <BlokadaUTijeku blokada={blokada} samoPoruka />}
+        {/* Tonko: istek blokade ne bi otkljucao novi izbor termina */}
+        {blokada && !zaNastavak && <BlokadaUTijeku blokada={blokada} samoPoruka onIsteklo={istekla} />}
         {zaNastavak && (
           <>
             <OdbrojavanjeBlokade

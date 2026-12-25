@@ -127,7 +127,8 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
         }
 
         let valid = true;
-        if (differenceInCalendarDays(new Date(dateTo), new Date(dateFrom)) < 1) {
+        // Tonko: frontend nije dopustavo rezervaciju na jedan dan, iako bi trebalo biti moguće
+        if (differenceInCalendarDays(new Date(dateTo), new Date(dateFrom)) < 0) {
             setDatesError('Najmanje razdoblje najma iznosi 1 dan.');
             valid = false;
         }
@@ -258,20 +259,29 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
         <div className="">
             <div className="row">
                 <div className={`col-md-${phoneInput ? '4' : '6'} calendar-wrapper`} ref={calRef}>
-                    <label className="form-label small text-muted fw-bold text-start d-block mb-1">Razdoblje rezervacije</label>
+                    <label htmlFor={`termin-${idBrod}`} className="form-label small text-muted fw-bold text-start d-block mb-1">Razdoblje rezervacije</label>
                     <div className={`input-group border rounded-3 bg-light ${datesError ? 'is-invalid' : ''}`}>
-                        <input
-                            type="text"
-                            className={`form-control bg-transparent shadow-none ${datesError ? 'is-invalid' : ''}`}
-                            placeholder="dd. mm. yyyy."
-                            value={dateFrom && dateTo ? `${format(new Date(dateFrom), 'dd. MM. yyyy.')} - ${format(new Date(dateTo), 'dd. MM. yyyy.')}` : `Kliknite ovdje za odabir datuma polaska i povratka.`}
-                            readOnly={true}
+                        <button
+                            id={`termin-${idBrod}`}
+                            // Tonko: promjena iz tekst oblika
+                            type="button"
+                            className={`form-control calendar-trigger bg-transparent shadow-none text-start d-flex align-items-center gap-2 user-select-none ${datesError ? 'is-invalid' : ''}`}
                             disabled={loading}
+                            aria-expanded={showCalendar}
+                            aria-controls={`kalendar-${idBrod}`}
                             onClick={() => { focusRef.current = [0, 0]; setShowCalendar((prev) => !prev); }}
-                        />
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="flex-shrink-0" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2" />
+                                <path d="M16 3v4M8 3v4M3 11h18" />
+                            </svg>
+                            <span className={dateFrom && dateTo ? '' : 'text-muted'}>
+                                {dateFrom && dateTo ? `${format(new Date(dateFrom), 'dd. MM. yyyy.')} - ${format(new Date(dateTo), 'dd. MM. yyyy.')}` : 'Odaberite datume preuzimanja i povratka'}
+                            </span>
+                        </button>
                     </div>
                     {showCalendar && (
-                        <div className="calendar-popup shadow-lg rounded-4">
+                        <div id={`kalendar-${idBrod}`} className="calendar-popup shadow-lg rounded-4">
                             <DateRange
                                 editableDateInputs={true}
                                 onChange={(item) => {

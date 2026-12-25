@@ -118,13 +118,14 @@ export default function ShipDetailsPage() {
   const neaktivno = ship.basics.aktivan === false;
 
   const query = new URLSearchParams();
-  if (date_from !== null) {
+  // Tonko: "!== null" bi propustio undefined, js... 
+  if (date_from != null) {
     query.append('date_from', date_from);
   }
-  if (date_to !== null) {
+  if (date_to != null) {
     query.append('date_to', date_to);
   }
-  if (num_of_people !== null) {
+  if (num_of_people != null) {
     query.append('num_of_people', num_of_people);
   }
 

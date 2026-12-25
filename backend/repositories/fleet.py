@@ -1,3 +1,4 @@
+from config import HOLD_DURATION
 from db import get_connection
 
 #osnovni podaci o brodu + oprema + dodatne usluge (s cijenom) + podaci o luci + fotografije
@@ -39,7 +40,7 @@ def get_boat_info(id_boat):
             return boat_info
 
 def get_boat_busy_dates(id_boat, date_from, date_to):
-    params = {"id": id_boat, "od": date_from, "do": date_to}
+    params = {"id": id_boat, "od": date_from, "do": date_to, "hold_duration": HOLD_DURATION}
     with get_connection() as conn:
         return conn.execute("""
             select datum_preuzimanja as od, datum_povratka as do, 'rezervacija' as izvor
@@ -48,7 +49,7 @@ def get_boat_busy_dates(id_boat, date_from, date_to):
               and datum_preuzimanja <= %(do)s
               and datum_povratka >= %(od)s
               and (status = 'potvrdena'
-                   or (status = 'u tijeku' and vrijeme_nastanak > now() - interval '10 minutes'))
+                   or (status = 'u tijeku' and vrijeme_nastanak > now() - %(hold_duration)s))
 
             union all
 
@@ -62,7 +63,7 @@ def get_boat_busy_dates(id_boat, date_from, date_to):
         """, params).fetchall()
         
 def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
-    params = {"id": id_brod, "od": od, "do": do}
+    params = {"id": id_brod, "od": od, "do": do, "hold_duration": HOLD_DURATION}
     upit = """
         select r.id_rezervacije, r.id_brod, k.ime, k.prezime, k.email, k.telefon,
             r.datum_preuzimanja, r.datum_povratka, r.status, b.naziv
@@ -73,7 +74,7 @@ def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
             and r.datum_povratka >= current_date
             and (r.status = 'potvrdena'
                 or (r.status = 'u tijeku'
-                    and r.vrijeme_nastanak > now() - interval '10 minutes'))
+                    and r.vrijeme_nastanak > now() - %(hold_duration)s))
             and (%(od)s::date is null or r.datum_povratka >= %(od)s)
             and (%(do)s::date is null or r.datum_preuzimanja <= %(do)s)
         order by r.datum_preuzimanja, r.id_rezervacije
@@ -90,7 +91,8 @@ def search_boats(date_from=None, date_to=None, num_of_people=None, port=None, ca
               "luka": port, "kategorija": category,
               "max_cijena": max_price, "min_kabina": min_cabins,
               "oprema": list(set(equipment)) if equipment else None,
-              "usluge": list(set(services)) if services else None}
+              "usluge": list(set(services)) if services else None,
+              "hold_duration": HOLD_DURATION}
     with get_connection() as conn:
         rows = conn.execute("""
             select b.id_brod, b.naziv, b.cijena_dan, b.godina_proizvodnje,
@@ -124,7 +126,7 @@ def search_boats(date_from=None, date_to=None, num_of_people=None, port=None, ca
                     where r.id_brod = b.id_brod
                       and (r.status = 'potvrdena'
                            or (r.status = 'u tijeku'
-                               and r.vrijeme_nastanak > now() - interval '10 minutes'))
+                               and r.vrijeme_nastanak > now() - %(hold_duration)s))
                       and r.datum_preuzimanja <= %(do)s and r.datum_povratka >= %(od)s))
               and (%(od)s::date is null or not exists (
                     select 1 from nedostupnost n

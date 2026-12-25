@@ -11,7 +11,8 @@ function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2
 
         function countdown() {
 
-            if (isteklo || odustao) return;
+            // Tonko: ako ne uspije odustajanje, trajno bi se zaustavi odbrojavanje, izmjenjena logika s odustaniOdRezervacije
+            if (isteklo) return;
 
             let difference = differenceInSeconds(new Date(istjeceU), new Date());
 
@@ -30,12 +31,16 @@ function OdbrojavanjeBlokade({istjeceU, onOdustani, onIsteklo}) { //istjeceU={"2
 
         return () => clearInterval(intervalId);
 
-    }, [isteklo, odustao])
+    }, [isteklo])
 
-    function odustaniOdRezervacije() {
+    async function odustaniOdRezervacije() {
         setOdustao(true);
-        setSecondsDifference(0);
-        onOdustani(true);
+        try {
+            await onOdustani(true);
+        } finally {
+            setOdustao(false);
+        }
+
     }
 
     const minutes = Math.floor(secondsDifference / 60);

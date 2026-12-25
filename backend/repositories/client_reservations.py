@@ -1,11 +1,12 @@
 import psycopg
+from config import HOLD_DURATION
 from db import get_connection
 from repositories import fleet
 
 UPIT_MOJIH_REZERVACIJA = """
     SELECT r.id_rezervacije AS reservation_id,
            r.status AS status,
-           CASE WHEN r.status = 'u tijeku' THEN r.vrijeme_nastanak + interval '10 minutes' END
+           CASE WHEN r.status = 'u tijeku' THEN r.vrijeme_nastanak + %s END
            AS expires,
            r.id_brod AS ship_id,
            b.naziv AS ship_name,
@@ -36,17 +37,18 @@ def get_valid_hold(uuid, conn=None): #druga fja. NE treba ovoj predati svoju kon
                r.datum_preuzimanja AS start_date,
                r.datum_povratka AS end_date,
                r.broj_osoba AS num_of_people,
-               r.vrijeme_nastanak + interval '10 minutes' AS expires
+               r.vrijeme_nastanak + %s AS expires
         FROM rezervacija r
         JOIN brod b ON b.id_brod = r.id_brod
         WHERE r.uuid = %s
           AND r.status = 'u tijeku'
-          AND r.vrijeme_nastanak + interval '10 minutes' > now()
+          AND r.vrijeme_nastanak + %s > now()
         """
+    params = (HOLD_DURATION, uuid, HOLD_DURATION)
     if conn is not None:
-        return conn.execute(query, (uuid,)).fetchone()
+        return conn.execute(query, params).fetchone()
     with get_connection() as conn:
-        return conn.execute(query, (uuid,)).fetchone()
+        return conn.execute(query, params).fetchone()
 
 def insert_hold(uuid, ship_id, start_date, end_date, num_of_people):
     # return (blokada, None) ili (None, error_code)
@@ -118,10 +120,10 @@ def confirm_hold(uuid, reservation_id, services, ship_id, start_date, end_date):
         blokada = conn.execute("""
             SELECT r.id_rezervacije, r.status, r.id_brod,
                    r.datum_preuzimanja, r.datum_povratka,
-                   r.vrijeme_nastanak + interval '10 minutes' <= now() AS istekla
+                   r.vrijeme_nastanak + %s <= now() AS istekla
             FROM rezervacija r
             WHERE r.id_rezervacije = %s AND r.uuid = %s
-            """, (reservation_id, uuid)).fetchone()
+            """, (HOLD_DURATION, reservation_id, uuid)).fetchone()
 
         if blokada is None:
             plovilo = conn.execute(
@@ -189,7 +191,7 @@ def confirm_hold(uuid, reservation_id, services, ship_id, start_date, end_date):
 
         potvrdena = conn.execute(
             UPIT_MOJIH_REZERVACIJA + " WHERE r.id_rezervacije = %s",
-            (reservation_id,)
+            (HOLD_DURATION, reservation_id)
         ).fetchone()
         return potvrdena, None
 
@@ -225,22 +227,22 @@ def delete_hold(uuid, reservation_id):
 def get_my_reservations(uuid):
     upit = UPIT_MOJIH_REZERVACIJA + """
         WHERE r.uuid = %s
-              AND (r.status = 'u tijeku' AND r.vrijeme_nastanak + interval '10 minutes' > now()
+              AND (r.status = 'u tijeku' AND r.vrijeme_nastanak + %s > now()
               OR r.status = 'potvrdena'
               OR r.status = 'otkazana')
         ORDER BY r.datum_preuzimanja
         """
     with get_connection() as conn:
-        return conn.execute(upit, (uuid,)).fetchall()
+        return conn.execute(upit, (HOLD_DURATION, uuid, HOLD_DURATION)).fetchall()
 
 def delete_expired_holds(conn):
     query = """
             DELETE FROM rezervacija
-            WHERE rezervacija.vrijeme_nastanak + interval '10 minutes' <= now() 
+            WHERE rezervacija.vrijeme_nastanak + %s <= now()
             AND rezervacija.status = 'u tijeku'
             """
    
-    conn.execute(query) 
+    conn.execute(query, (HOLD_DURATION,))
 def is_period_available(ship_id, start_date, end_date, conn):
     query = """
         SELECT 1
@@ -249,10 +251,10 @@ def is_period_available(ship_id, start_date, end_date, conn):
           AND datum_preuzimanja <= %(end_date)s
           AND datum_povratka >= %(start_date)s
           AND (status = 'potvrdena'
-               OR (status = 'u tijeku' AND vrijeme_nastanak > now() - interval '10 minutes'))
+               OR (status = 'u tijeku' AND vrijeme_nastanak > now() - %(hold_duration)s))
         LIMIT 1
         """
-    params = {"ship_id": ship_id, "start_date": start_date, "end_date": end_date}
+    params = {"ship_id": ship_id, "start_date": start_date, "end_date": end_date, "hold_duration": HOLD_DURATION}
     reservation_overlaps = conn.execute(query, params).fetchone() is not None
 
     if reservation_overlaps:

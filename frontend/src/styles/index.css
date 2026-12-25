@@ -664,8 +664,12 @@ body:has(.pregled) {
     position: relative;
 }
 
-.calendar-wrapper input {
-  cursor: context-menu;
+.calendar-trigger {
+  cursor: pointer;
+}
+
+.calendar-trigger:disabled {
+  cursor: default;
 }
 
 .calendar-popup {
