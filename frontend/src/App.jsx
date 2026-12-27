@@ -38,10 +38,11 @@ function App() {
       <Routes>
         <Route path='/prijava' element={<Login />} />
         <Route path='/login' element={<Login />} />
+        <Route element={<ProtectedRoute allowedRoles={["klijent", "admin", "djelatnik", "voditelj"]} user={user} />}>
+          <Route path='/profile' element={<Profile user={user} />} />
+        </Route>
         <Route element={<Layout user={user} />}>
-          <Route element={<ProtectedRoute allowedRoles={["klijent", "admin", "djelatnik", "voditelj"]} user={user} />}>
-            <Route path='/profile' element={<Profile user={user} />} />
-          </Route>
+          
           <Route element={<ProtectedRoute allowedRoles={["admin"]} user={user} />}>
             <Route path='/users' element={
               <UsersProvider>

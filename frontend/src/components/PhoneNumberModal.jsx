@@ -70,20 +70,49 @@ function PhoneNumberModal({uuid}) {
             <div className="modal-dialog">
                 <div className="modal-content">
                     <div className="modal-header">
-                        <h1 className="modal-title fs-4" id="PhoneNumberModal">Uredi profil</h1>
+                        <h1 className="modal-title fs-4 m-0" id="PhoneNumberModal">Uredi profil</h1>
                         <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div className="modal-body">
                         {phoneError > 0 && <Alert key={phoneError} focusOnMount alertType="danger" alertText={["Broj telefona mora biti u obliku ", <strong>+1234567890</strong>, " i ne smije biti dulji od ", <strong>15</strong>, " znamenki."]} onClose={() => setPhoneError(0)} />}
-                        <label htmlFor="ime" className="ms-2 mb-2">Ime:</label>
-                        <input type="text" className="form-control fw-bold" name="ime" id="ime" placeholder="Vaše ime" value={ime} onChange={(e) => setIme(e.target.value)} disabled={savingPhone}/>
-                        <label htmlFor="prezime" className="ms-2 mb-2">Prezime:</label>
-                        <input type="text" className="form-control fw-bold" name="prezime" id="prezime" placeholder="Vaše prezime" value={prezime} onChange={(e) => setPrezime(e.target.value)} disabled={savingPhone}/>
-                        <label htmlFor="phone-number" className="ms-2 mb-2">Broj telefona:</label>
-                        <input type="text" className="form-control fw-bold" name="phoneNumber" id="phone-number" placeholder="npr. +385 12 345 6789" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} disabled={savingPhone}/>
-                    </div>
-                    <div className="modal-footer">
-                        <button type="button" onClick={() => handleChangePhoneNumber()} className="button button-primary fw-bold px-4" disabled={savingPhone}>Potvrdi izmjene</button>
+                        <div className="row">
+                            <div className="col-12 mb-2">
+                                <label className="form-label small text-muted fw-bold text-start d-block mb-1">Ime</label>
+                                <div className="input-group border rounded-3 p-1 bg-light">
+                                    <input
+                                        type="text"
+                                        className="form-control border-0 bg-transparent shadow-none px-2"
+                                        placeholder="Unesite ime"
+                                        value={ime} onChange={(e) => setIme(e.target.value)} disabled={savingPhone}
+                                    />
+                                </div>
+                            </div>
+                            <div className="col-12 mb-2">
+                                <label className="form-label small text-muted fw-bold text-start d-block mb-1">Prezime</label>
+                                <div className="input-group border rounded-3 p-1 bg-light">
+                                    <input
+                                        type="text"
+                                        className="form-control border-0 bg-transparent shadow-none px-2"
+                                        placeholder="Unesite prezime"
+                                        value={prezime} onChange={(e) => setPrezime(e.target.value)} disabled={savingPhone}
+                                    />
+                                </div>
+                            </div>
+                            <div className="col-12 mb-3">
+                                <label className="form-label small text-muted fw-bold text-start d-block mb-1">Broj telefona</label>
+                                <div className="input-group border rounded-3 p-1 bg-light">
+                                    <input
+                                        type="text"
+                                        className="form-control border-0 bg-transparent shadow-none px-2"
+                                        placeholder="npr. +385 12 345 6789"
+                                        value={newPhone} onChange={(e) => setNewPhone(e.target.value)} disabled={savingPhone}
+                                    />
+                                </div>
+                            </div>
+                            <div className="col-12">
+                                <button type="button" onClick={() => handleChangePhoneNumber()} className="btn pregled-btn w-100 py-2 px-4 d-flex align-items-center justify-content-center" disabled={savingPhone}>Potvrdi izmjene</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
