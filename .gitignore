@@ -8,6 +8,5 @@ __pycache__/
 !.env.example
 .vercel/
 lokalno-postavljanje.md
-tests/
 .pytest_cache/
 test-results/
