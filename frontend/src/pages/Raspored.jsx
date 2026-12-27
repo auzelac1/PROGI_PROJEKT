@@ -88,7 +88,8 @@ function Raspored() {
                                 <div className="input-group border rounded-3 p-1 bg-light">
                                     <input type="date" className="form-control border-0 bg-transparent shadow-none"
                                         value={dateTo}
-                                        min={format(new Date(), 'yyyy-MM-dd')}
+                                        min={dateFrom}
+                                        max={format(addDays(new Date(dateFrom), 30), 'yyyy-MM-dd')}
                                         onChange={(e) => setDateTo(e.target.value)}
                                     />
                                 </div>

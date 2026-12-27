@@ -94,7 +94,7 @@ Polja koja admin ne smije mijenjati (plovilo, klijent, cijena) nisu u `AlterRese
 | :--- | :--- | :--- | :--- |
 | `DetaljiRezervacije` (prozor) | `rezervacija` (`AdminReservation`, redak iz popisa), `otvoren`, `onZatvori()`, `samoPregled` (neobavezan; `true` u rasporedu) | `onUredi()`, `onOtkazi()`; gumbi samo kad je `editable`, a nikad kad je `samoPregled` | Luka |
 | `OtkazRezervacije` | `rezervacija` (`AdminReservation`) | `onZavrseno(novaRezervacija)`; sam vodi tok: razlog, potvrda, poziv, rezultat s ponovnim slanjem (`useOtkazTok`) | Ana B. |
-| `UrediRezervaciju` | `rezervacija` (`AdminReservation`) | `onSpremljeno(novaRezervacija, mailSent)`, `onOdustani()` | Ian |
+| `UrediRezervaciju` | `rezervacija` (`AdminReservation`) | `onSpremljeno(novaRezervacija, mailSent)` | Ian |
 | `OdabirTermina` (proširenje) | novi prop `iskljuciRezervaciju` (ID; šalje se kao `exclude_reservation` ruti `/busy`) i početni datumi i broj osoba iz rezervacije (umjesto iz adrese) | kao prije | Ian |
 | `OdabirUsluga` (proširenje) | novi prop `pocetniOdabir` (`[id, …]`, iz `services` rezervacije) i način rada bez `sessionStorage` (npr. `bezSpremanja`); povučene usluge prikazati označene, s napomenom | kao prije | Ana B. |
 
@@ -173,13 +173,13 @@ Servisi `scheduleServices.js` i `adminReservationServices.js` (za `UrediRezervac
 
 **Nove datoteke:**
 
-- [ ] `OdabirTermina` (proširenje): `iskljuciRezervaciju` (šalje `exclude_reservation` ruti `/busy`, da vlastiti dani rezervacije ne budu zauzeti) i početne vrijednosti iz rezervacije (umjesto iz adrese).
-- [ ] `components/UrediRezervaciju.jsx` (prozor): `OdabirTermina` (s `iskljuciRezervaciju`), broj osoba, `OdabirUsluga` Ane B. (`pocetniOdabir` = ID-jevi iz parova `services`), informativni pregled nove cijene (broj dana × cijena po danu + usluge, iz `GET /api/boats/{id}`; samo kad su se promijenili datumi ili usluge), „Spremi” → `alterReservation` sa `status: "potvrdena"` i **svim** poljima. Odgovor je `[rezervacija, mail_sent]`: `true` → „Spremljeno. Klijent je obaviješten e-poštom.”, `false` → „Spremljeno, ali klijentu nije poslana e-pošta.”, `null` → „Nema promjena.”. Poruke po kodu: `unavailable`, `capacity_exceeded`, `invalid_service`, `not_editable`, `not_found`, a za `400` s porukom sam tekst.
-- [ ] **Raspored:** `pages/Raspored.jsx` na `/schedule`, u `App.jsx` unutar `<ProtectedRoute allowedRoles={["admin", "djelatnik"]} …>` (poveznica u izborniku već postoji):
-  - filtri **od** i **do** (početno danas i danas + 7, pa se uvijek šalju) i **luka** (izbornik iz postojećeg `getPorts()`, prva opcija „Sve luke”); prije poziva ista pravila kao backend: kraj nije prije početka, najviše 31 dan; za `400` prikazati poruku iz odgovora;
+- [x] `OdabirTermina` (proširenje): `iskljuciRezervaciju` (šalje `exclude_reservation` ruti `/busy`, da vlastiti dani rezervacije ne budu zauzeti) i početne vrijednosti iz rezervacije (umjesto iz adrese).
+- [x] `components/UrediRezervaciju.jsx` (prozor): `OdabirTermina` (s `iskljuciRezervaciju`), broj osoba, `OdabirUsluga` Ane B. (`pocetniOdabir` = ID-jevi iz parova `services`), informativni pregled nove cijene (broj dana × cijena po danu + usluge, iz `GET /api/boats/{id}`; samo kad su se promijenili datumi ili usluge), „Spremi” → `alterReservation` sa `status: "potvrdena"` i **svim** poljima. Odgovor je `[rezervacija, mail_sent]`: `true` → „Spremljeno. Klijent je obaviješten e-poštom.”, `false` → „Spremljeno, ali klijentu nije poslana e-pošta.”, `null` → „Nema promjena.”. Poruke po kodu: `unavailable`, `capacity_exceeded`, `invalid_service`, `not_editable`, `not_found`, a za `400` s porukom sam tekst.
+- [x] **Raspored:** `pages/Raspored.jsx` na `/schedule`, u `App.jsx` unutar `<ProtectedRoute allowedRoles={["admin", "djelatnik"]} …>` (poveznica u izborniku već postoji):
+  - filtri **od** i **do** (početno danas) i **luka** (izbornik iz postojećeg `getPorts()`, prva opcija „Sve luke”); prije poziva ista pravila kao backend: kraj nije prije početka, najviše 31 dan; za `400` prikazati poruku iz odgovora;
   - za **svaki dan** u rasponu naslov s datumom (npr. „Ponedjeljak, 22. 12. 2026.”) i dva popisa: **Preuzimanja** (rezervacije sa `start_date` tog dana, poredane po `pick_up_time`) i **Povrati** (`end_date` tog dana, po `drop_off_time`); redak: vrijeme, plovilo, luka, broj osoba, ime i prezime klijenta; dan bez ičega: „Nema preuzimanja ni povrata.”;
   - preuzimanje ili povrat izvan odabranog raspona ne prikazivati (ruta vraća cijelu rezervaciju, pa npr. povrat može biti nakon kraja raspona);
-  - klik na redak otvara Lukin `DetaljiRezervacije` sa `samoPregled`; dok ga nema, privremeno jednostavan prozor;
+  - klik na redak otvara Lukin `DetaljiRezervacije` sa `samoPregled`; dok ga nema, prikazuje se poruka u konzoli;
   - `editable` se ne koristi.
 
 ## Podjela zadataka (upravljanje rezervacijama i raspored)
