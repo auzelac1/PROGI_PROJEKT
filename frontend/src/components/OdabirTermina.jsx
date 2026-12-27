@@ -14,6 +14,7 @@ import { getBusyDates } from "../services/fleetServices";
 import { useProfileContext } from "../contexts/ProfileContext";
 
 import { changePhoneNumber } from "../services/profileServices";
+import { getAllReservations } from "../services/adminReservationServices";
 
 
 function firstAvailable(disabledDates) {
@@ -30,10 +31,10 @@ function firstAvailable(disabledDates) {
     return false;
 }
 
-function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDate, setEndDate}) {
+function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDate, setEndDate, iskljuciRezervaciju = -1}) {
     const {loggedUser, setLoggedUser} = useProfileContext();
     let phoneInput = true;
-    if (loggedUser.telefon) {
+    if (loggedUser.telefon || Number(iskljuciRezervaciju) !== -1) {
         phoneInput = false;
     }
 
@@ -56,53 +57,94 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
     const [state, setState] = useState([]);
 
     useEffect(() => {
-        getBusyDates(idBrod).then((dates) => {
-            setBusyDates(dates);
-            setLoading(false);
 
-            const d = dates.flatMap(range =>
-                eachDayOfInterval({
-                    start: new Date(range.od),
-                    end: new Date(range.do)
-                })
-            )
+        async function fetchData() {
+            try {
+                let reservationDateFrom = null;
+                let reservationDateTo = null;
+                let reservationNumOfPeople = null;
+                if (Number(iskljuciRezervaciju) !== -1) {
+                    let reservations = await getAllReservations({status: 'potvrdena'});
+                    let reservation = reservations.find(res => res.reservation_id === Number(iskljuciRezervaciju));
+                    if (reservation) {
+                        reservationDateFrom = reservation.start_date;
+                        reservationDateTo = reservation.end_date;
+                        reservationNumOfPeople = reservation.num_of_people;
 
-            setDisabledDates(d);
-
-            const date = firstAvailable(d);
-            if (date) {
-                setState([
-                    {
-                        startDate: dateFrom ? new Date(dateFrom) : date,
-                        endDate: dateTo ? new Date(dateTo) : date,
-                        key: 'selection'
+                        setDateFrom(reservation.start_date);
+                        setDateTo(reservation.end_date);
+                        setPassengers(reservation.num_of_people);
                     }
-                ])
-                if (!dateFrom) {
-                    setDateFrom(format(date, 'yyyy-MM-dd'));
-                } 
-            } else {
-                setState([
-                    {
-                        startDate: dateFrom ? new Date(dateFrom) : addDays(new Date(), 1),
-                        endDate: dateTo ? new Date(dateTo) : addDays(new Date(), 1),
-                        key: 'selection'
+                }
+
+                const dates = await getBusyDates(idBrod, Number(iskljuciRezervaciju));
+                setBusyDates(dates);
+                setLoading(false);
+
+                const d = dates.flatMap(range =>
+                    eachDayOfInterval({
+                        start: new Date(range.od),
+                        end: new Date(range.do)
+                    })
+                )
+
+                setDisabledDates(d);
+
+                if (reservationDateFrom === null) {
+                    const date = firstAvailable(d);
+                    if (date) {
+                        setState([
+                            {
+                                startDate: dateFrom ? new Date(dateFrom) : date,
+                                endDate: dateTo ? new Date(dateTo) : date,
+                                key: 'selection'
+                            }
+                        ])
+                        if (!dateFrom) {
+                            setDateFrom(format(date, 'yyyy-MM-dd'));
+                        } 
+                    } else {
+                        setState([
+                            {
+                                startDate: dateFrom ? new Date(dateFrom) : addDays(new Date(), 1),
+                                endDate: dateTo ? new Date(dateTo) : addDays(new Date(), 1),
+                                key: 'selection'
+                            }
+                        ])
+                        if (!dateFrom) {
+                            setDateFrom(format(addDays(new Date(), 1), 'yyyy-MM-dd'));
+                        } 
                     }
-                ])
-                if (!dateFrom) {
-                    setDateFrom(format(addDays(new Date(), 1), 'yyyy-MM-dd'));
-                } 
-            }
 
-            if (setStartDate && setEndDate) {
-                // prognoza se prikazuje tek kad su zadana oba datuma
-                setStartDate(dateFrom && dateTo ? dateFrom : null);
-                setEndDate(dateFrom && dateTo ? dateTo : null);
-            }
+                    if (setStartDate && setEndDate) {
+                        // prognoza se prikazuje tek kad su zadana oba datuma
+                        setStartDate(dateFrom && dateTo ? dateFrom : null);
+                        setEndDate(dateFrom && dateTo ? dateTo : null);
+                    }
+                } else {
+                    setState([
+                        {
+                            startDate: new Date(reservationDateFrom),
+                            endDate: new Date(reservationDateTo),
+                            key: 'selection'
+                        }
+                    ])
 
-        }).catch((e) => {
-            onError("Pojavio se problem prilikom dohvata razdoblja nedostupnosti.");
-        })
+                    if (setStartDate && setEndDate) {
+                        // prognoza se prikazuje tek kad su zadana oba datuma
+                        setStartDate(reservationDateFrom);
+                        setEndDate(reservationDateTo);
+                    }
+                }
+
+            } catch {
+                onError('Pojavio se problem prilikom komunikacije s poslužiteljem.');
+            }
+            
+        }
+
+        fetchData();
+
     }, [])
 
     useEffect(() => {

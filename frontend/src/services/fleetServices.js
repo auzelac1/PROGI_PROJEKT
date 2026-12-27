@@ -123,14 +123,14 @@ export async function getServices() {
     return await response.json();
 }
 
-export async function getBusyDates(id, dateFrom, dateTo) {
+export async function getBusyDates(id, reservationId, dateFrom = null, dateTo = null) {
     const params = new URLSearchParams();
 
-    if (dateFrom) params.append('date_from', dateFrom);
-    if (dateTo) params.append('date_to', dateTo);
+    if (dateFrom !== null) params.append('date_from', dateFrom);
+    if (dateTo !== null) params.append('date_to', dateTo);
+    if (reservationId !== -1) params.append('exclude_reservation', reservationId);
 
     const putanja = `${API_URL}/boats/${id}/busy${params.toString() ? `?${params}` : ''}`;
-
     let response;
 
     try {
