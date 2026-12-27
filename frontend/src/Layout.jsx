@@ -1,15 +1,15 @@
 import { Outlet } from "react-router-dom";
 
-import NavBar from "./components/NavBar";
+import PublicHeader from "./components/PublicHeader";
 import Footer from "./components/Footer";
 
 
-function Layout({user}) {
+function Layout() {
 
     return (
         <>
+            <PublicHeader />
             <div id="styleCss">
-                <NavBar user={user} brand={true}/>
                 <Outlet />
                 <Footer />
             </div>
