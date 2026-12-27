@@ -2,7 +2,6 @@
 
 Popis zadataka za upravljanje rezervacijama (administrator) i raspored preuzimanja i povrata (djelatnik i administrator). Kad nešto riješite, označite kvačicom `[x]`. Opći popis zadataka je u [`TODO.md`](./TODO.md), a izrada rezervacije u [`TODO_izrada_rezervacije.md`](./TODO_izrada_rezervacije.md).
 
-Ovaj krug počinje kad svatko završi svoj dio izrade rezervacije, jer se nastavlja na funkcije i komponente iz izrade: `calculate_price`, `is_period_available`, `OdabirTermina`, `OdabirUsluga`, `useOtkazTok`.
 
 Krug ima dva dijela: **upravljanje rezervacijama** (administrator) i **raspored preuzimanja i povrata** (F-5.1, UC-006; djelatnik i administrator). Backend rasporeda je gotov, pa frontend rasporeda može krenuti odmah, neovisno o upravljanju.
 
@@ -11,7 +10,7 @@ Odluke od 18. do 20. 12. 2026:
 - **Popis svih rezervacija** (UC-002, administrator, stranica `/reservations`): sve rezervacije osim blokada „u tijeku”. Filtri: **status** (potvrđene, otkazane, sve; zadano potvrđene), **razdoblje** (rezervacije koje se preklapaju s odabranim rasponom datuma) i **pretraga po klijentu** (dio imena, prezimena ili e-pošte; velika i mala slova nisu bitna).
 - **Pojedinosti, uređivanje i otkazivanje u prozoru** (odluka 19. 12.): ruta `/all` vraća **cijele** rezervacije (`AdminReservation`). Tablica prikazuje samo odabrana polja, a klik na redak otvara **prozor** (modal) sa svim podacima, uključujući klijenta. Gumbi „Uredi” i „Otkaži” postoje **samo u prozoru** i prikazuju se samo kad je `editable`. Zasebne rute ni stranice za pojedinosti nema.
 - **Što se smije otkazati i urediti:** samo **buduće potvrđene** rezervacije, tj. status `potvrdena` i preuzimanje najranije sutra (`editable`). Otkazana, prošla i rezervacija čiji najam traje nemaju radnje (UC-003 4a, UC-004 4a), kao što ni nedostupnost ne otkazuje najam koji traje.
-- **Jedna ruta za uređivanje i otkazivanje** (odluka 19. 12.): `PATCH /api/reservations/alter-reservation`. Otkazivanje je promjena statusa u `otkazana`. Frontend uvijek šalje **sva** polja (ID, status, datumi, broj osoba, usluge), a backend sam utvrđuje što se promijenilo.
+- **Jedna ruta za uređivanje i otkazivanje**: `PATCH /api/reservations/alter-reservation`. Otkazivanje je promjena statusa u `otkazana`. Frontend uvijek šalje **sva** polja (ID, status, datumi, broj osoba, usluge), a backend sam utvrđuje što se promijenilo.
 - **Otkazivanje** (UC-003): administrator upisuje **obavezan razlog** i potvrđuje. Status postaje `otkazana`, a klijent dobiva postojeći mail o otkazu s razlogom (`send_cancellation_emails`). Razlog se ne sprema u bazu. Ako mail ne uspije, otkazivanje vrijedi, a administrator dobiva radnju „Pošalji ponovno” (postojeći `useOtkazTok`, `RezultatOtkazaModal`, `POST /api/reservations/cancellation-email`).
 - **Uređivanje** (UC-004): administrator mijenja **datume, broj osoba i dodatne usluge**; plovilo se ne mijenja (za drugo plovilo rezervacija se otkazuje, a klijent rezervira ponovno). Vrijede **ista pravila kao pri izradi**: preuzimanje najranije sutra, najviše 30 dana, početak najkasnije 12 mjeseci (366 dana, kao u `create_hold` i kalendaru) unaprijed, broj osoba od 1 do kapaciteta modela, usluge samo iz ponude modela, termin slobodan (ne računajući samu rezervaciju koja se uređuje).
 - **Ukupna cijena pri uređivanju:** broj osoba ne ulazi u cijenu (O-04), pa promjena samo broja osoba ne mijenja `cijena_uk`. Ako se promijene **datumi ili usluge** (ili oboje), cijela cijena računa se ponovno **po trenutnom cjeniku** (isto kao pri potvrdi, `calculate_price`; stara cijena po danu nije spremljena). Usluge se uspoređuju kao skup (redoslijed i ponavljanja ne znače promjenu).
@@ -104,16 +103,16 @@ Polja koja admin ne smije mijenjati (plovilo, klijent, cijena) nisu u `AlterRese
 Datoteke: `backend/routers/admin_reservations.py`, `backend/repositories/admin_reservations.py`, `backend/routers/errors.py`, `db/migrations/`.
 
 - [x] **Dogovor ruta** (gornje tablice).
-- [x] **Kostur:** `ERROR_STATUS` premješten u `routers/errors.py` (s `not_editable`) i importan u oba routera; klase `AlterReservationRequest` i `AdminReservation`; ruta `PATCH /alter-reservation` (poziv `update_reservation`, greške, mail o otkazu ili izmjeni, `mail_sent`); kostur `update_reservation` i `send_change_email` s `raise NotImplementedError`. Commit i push, da ostali mogu krenuti.
-- [x] **`GET /api/reservations/all`** i `get_all_reservations`: jedan upit; `rezervacija` → `korisnik`, `brod`, `luka` (`r.id_luka`); bez statusa „u tijeku”; filtri preko `(%(ime)s::tip IS NULL OR …)`; razdoblje kao preklapanje (`datum_povratka >= date_from`, `datum_preuzimanja <= date_to`); `search` preko `ILIKE` na ime, prezime i e-poštu; `editable`; usluge kao parovi (`json_agg(json_build_array(…))`); poredano po datumu preuzimanja. Isprobano na razvojnoj bazi.
-- [x] **Raspored, backend:** `provjeri_ulogu` prima više uloga; `routers/schedule.py` (`GET /api/schedule`, zadani datumi, provjere raspona: kraj nije prije početka, najviše 31 dan) i `repositories/schedule.py` (`fetch_schedule`: potvrđene, preuzimanje ili povrat u rasponu, neobavezna luka); router uključen u `main.py`. Isprobano: uloge (admin i djelatnik `200`, klijent i voditelj `403`, bez prijave `401`), rasponi, luka, postojeće admin rute rade kao prije.
-- [ ] **Testni podaci** (`005_…sql`): buduća potvrđena s uslugama (za uređivanje i otkazivanje); najam koji traje (počeo jučer, završava za 3 dana: ne smije se urediti ni otkazati); prošla potvrđena; buduća otkazana; rezervacija s **povučenom uslugom** (usluga u `rezervacija_usluga`, a maknuta iz `model_usluge`). Za raspored: preuzimanja i povrati u idućih 7 dana u barem dvije luke, rezervacija s preuzimanjem i povratom u istom tjednu (pojavi se dvaput), rezervacija koja traje kroz cijeli tjedan (ne smije se pojaviti) i korisnik s ulogom **djelatnik** (u bazi ga trenutno nema).
+- [x] **Kostur:** `ERROR_STATUS` premješten u `routers/errors.py` (s `not_editable`) i importan u oba routera; klase `AlterReservationRequest` i `AdminReservation`; ruta `PATCH /alter-reservation` (poziv `update_reservation`, greške, mail o otkazu ili izmjeni, `mail_sent`); kostur `update_reservation` još ima `raise NotImplementedError`, dok je `send_change_email` sada implementiran. Kostur rute nije dovršena funkcionalnost uređivanja/otkaza.
+- [x] **`GET /api/reservations/all`** i `get_all_reservations`: jedan upit; `rezervacija` → `korisnik`, `brod`, `luka` (`r.id_luka`); bez statusa „u tijeku”; filtri preko `(%(ime)s::tip IS NULL OR …)`; razdoblje kao preklapanje (`datum_povratka >= date_from`, `datum_preuzimanja <= date_to`); `search` preko `ILIKE` na ime, prezime i e-poštu; `editable`; usluge kao parovi (`json_agg(json_build_array(…))`); poredano po datumu preuzimanja.
+- [x] **Raspored, backend:** `provjeri_ulogu` prima više uloga; `routers/schedule.py` (`GET /api/schedule`, zadani datumi, provjere raspona: kraj nije prije početka, najviše 31 dan) i `repositories/schedule.py` (`fetch_schedule`: potvrđene, preuzimanje ili povrat u rasponu, neobavezna luka); router uključen u `main.py`. Pristup trebaju imati admin i djelatnik (`200`), ostale uloge `403`, a korisnik bez prijave `401`.
+- [ ] **Testni podaci** (`005_…sql`): buduća potvrđena s uslugama (za uređivanje i otkazivanje); najam koji traje (počeo jučer, završava za 3 dana: ne smije se urediti ni otkazati); prošla potvrđena; buduća otkazana; rezervacija s **povučenom uslugom** (usluga u `rezervacija_usluga`, a maknuta iz `model_usluge`). Za raspored: preuzimanja i povrati u idućih 7 dana u barem dvije luke, rezervacija s preuzimanjem i povratom u istom tjednu (pojavi se dvaput), rezervacija koja traje kroz cijeli tjedan (ne smije se pojaviti) i korisnik s ulogom **djelatnik**. Migraciju `005` i korisnika djelatnika treba pripremiti prije integracijskih provjera.
 
 ## Backend — Nikolina Žderić
 
 Datoteke: `backend/repositories/client_reservations.py` (`is_period_available`, iz izrade rezervacije), `backend/routers/boats.py` i `backend/repositories/fleet.py` (`/busy`, `get_boat_busy_dates`), `backend/routers/admin_reservations.py` (provjere u ruti `alter_reservation`), `backend/repositories/admin_reservations.py` (`update_reservation`).
 
-Preuzeto od Antonije (odluka 20. 12.), da se Antonija posveti izradi rezervacije, na kojoj čeka cijeli tok. Obrazac je isti kao u `insert_hold`, a provjere datuma iste kao u `create_hold`.
+`calculate_price` je dostupan; implementacija `update_reservation` i pripadajuće provjere zadatak su Nikoline. Obrazac je isti kao u `insert_hold`, a provjere datuma iste kao u `create_hold`.
 
 - [ ] **Izuzimanje rezervacije:** `is_period_available(..., exclude_reservation_id=None)` ne računa zadanu rezervaciju; isti parametar `exclude_reservation` za `GET /api/boats/{id}/busy` (`get_boat_busy_dates`). Koriste ih `update_reservation` (niže) i Ianov kalendar u obrascu uređivanja. *(Radi se prvo; na tome čeka Ian.)*
 - [ ] **Provjere bez baze u ruti `alter_reservation`**, na mjestu komentara `#provjera upita prije baze - napravi`, prije poziva `update_reservation`, svaka `HTTPException(400, "<poruka>")`. Status `otkazana` bez razloga → „Upišite razlog otkazivanja.”. Pri uređivanju (status `potvrdena`) ponoviti ista pravila datuma kao u Nikolininoj `create_hold` (bez zajedničke funkcije): `start_date` ≥ sutra; `start_date` ≤ danas + 366 dana; `end_date` ≥ `start_date`; najviše 30 dana, datumi uključivi (`(end_date - start_date).days + 1 <= 30`). Pri otkazivanju se datumi ne provjeravaju. Po želji dodati u klasu `reason: str | None = Field(default=None, min_length=1, pattern=r"\S")`, da prazan razlog i sami razmaci budu odbijeni s `422`.
@@ -132,15 +131,13 @@ Preuzeto od Antonije (odluka 20. 12.), da se Antonija posveti izradi rezervacije
 
 ## Backend — Antonija Gudelj
 
-U ovom krugu nema novih zadataka: dovršava izradu rezervacije (`calculate_price`, `confirm_hold`, `delete_hold`, vidi [`TODO_izrada_rezervacije.md`](./TODO_izrada_rezervacije.md)). `calculate_price` koristi i Nikolinin `update_reservation`, pa je on prvi na redu. Provjere u ruti `alter_reservation` i `update_reservation` preuzela je Nikolina (odluka 20. 12.).
+U ovom krugu nema nove otvorene implementacije: `calculate_price`, `confirm_hold` i `delete_hold` postoje (vidi [izrada rezervacije](./TODO_izrada_rezervacije.md)). Nikolina može odmah koristiti `calculate_price`; preostaje provjera izračuna sa stvarnom bazom. Provjere u `alter_reservation` i `update_reservation` ostaju Nikolinin zadatak.
 
 ## Backend i devops — Tonko Buncuga
 
 Datoteke: `backend/routers/admin_reservations.py` (provjere u ruti `get_reservations`), `backend/email_service.py`, `backend/confirmationTemplate.html`, `frontend/src/services/adminReservationServices.js`, `frontend/src/services/scheduleServices.js`.
 
-**Pregled stanja 22. 12. 2026. (prema lokalnom kodu):** mail o izmjeni, provjere `/all` te servisi `adminReservationServices.js` i `scheduleServices.js` napravljeni su i označeni ispod. `GET /all` i backend rasporeda postoje. Puna provjera uređivanja/otkazivanja čeka Nikolinine provjere i `update_reservation` (još `NotImplementedError`) te frontend Luke, Ane B. i Iana. Provjera rasporeda čeka Ianovu stranicu, Lukin prozor za pojedinosti i Anine testne podatke `005` s djelatnikom; migracija `005` još nije u repozitoriju.
-
-**Servisi su gotovi** (preuzeto od Luke i Iana, odluka 20. 12.): Luka, Ana B. i Ian mogu ih koristiti. Prate obrazac postojećeg `adminFleetServices.js` (zaglavlje `Authorization: Bearer`, greška sa `status` i `data`).
+**Servisi su gotovi:** Luka, Ana B. i Ian mogu ih koristiti. Prate obrazac postojećeg `adminFleetServices.js` (zaglavlje `Authorization: Bearer`, greška sa `status` i `data`).
 
 - [x] **`services/adminReservationServices.js`** (za Luku, Anu B. i Iana): `getAllReservations(filtri)` (`GET /api/reservations/all`; filtre koji nisu zadani ne slati) i `alterReservation(tijelo)` (`PATCH /api/reservations/alter-reservation`), sa zaglavljem `Authorization: Bearer`; greška nosi `status` i `data`.
 - [x] **`services/scheduleServices.js`** (za Ianov raspored): `getSchedule(filtri)` (`GET /api/schedule`; luku ne slati kad je odabrano „Sve luke”), sa zaglavljem `Authorization: Bearer`; greška nosi `status` i `data`.
@@ -151,11 +148,12 @@ Datoteke: `backend/routers/admin_reservations.py` (provjere u ruti `get_reservat
   - `search` prazan ili samo razmaci (`?search=` kad admin obriše polje) → postaviti na `None`, kao da pretrage nema; inače maknuti razmake s početka i kraja (`strip()`).
 
   Ostale neispravne vrijednosti (npr. nepoznat status, datum u krivom obliku) FastAPI sam odbija s `422`.
-- [ ] **Ručna provjera rasporeda**, prijavljen kao djelatnik (testni korisnik iz `005`) i kao admin: zadani tjedan; filtar po luci; raspon od 31 dana prolazi, od 32 dana poruka; kraj prije početka poruka; rezervacija s preuzimanjem i povratom u rasponu vidi se dvaput; rezervacija koja traje kroz cijeli raspon i otkazana rezervacija se ne vide; prozor s pojedinostima nema gumbe; klijent i voditelj ne vide poveznicu, a izravan odlazak na `/schedule` ih ne pušta.
+- [x] **Testovi admin odgovora/pristupa i granice rasporeda:** obuhvatiti odgovor bez promjene, pripremu obavijesti pri otkazu, odbijanje klijenta na admin ruti i odbijanje raspona duljeg od 31 dana. Stvarni `update_reservation`, bazu i mail provjeriti integracijskim testovima.
+- [ ] **Ručna provjera rasporeda** (Tonko; čeka Ianovu stranicu, Lukin `DetaljiRezervacije` i podatke `005` Ane Uzelac), prijavljen kao djelatnik (testni korisnik iz `005`) i kao admin: zadani tjedan; filtar po luci; raspon od 31 dana prolazi, od 32 dana poruka; kraj prije početka poruka; rezervacija s preuzimanjem i povratom u rasponu vidi se dvaput; rezervacija koja traje kroz cijeli raspon i otkazana rezervacija se ne vide; prozor s pojedinostima nema gumbe; klijent i voditelj ne vide poveznicu, a izravan odlazak na `/schedule` ih ne pušta.
 
 ## Frontend — Luka Martinić
 
-Servis `adminReservationServices.js` radi Tonko (vidi njegovu sekciju).
+Servis `adminReservationServices.js` Tonko je implementirao i može se koristiti odmah (vidi njegovu sekciju).
 
 **Nove datoteke:**
 
@@ -171,7 +169,7 @@ Servis `adminReservationServices.js` radi Tonko (vidi njegovu sekciju).
 
 ## Frontend — Ian Vrbaslija
 
-Servisi `scheduleServices.js` i `adminReservationServices.js` (za `UrediRezervaciju`) radi Tonko (vidi njegovu sekciju).
+Servisi `scheduleServices.js` i `adminReservationServices.js` (za `UrediRezervaciju`) implementirani su; Ian ih ne čeka (vidi Tonkovu sekciju).
 
 **Nove datoteke:**
 
