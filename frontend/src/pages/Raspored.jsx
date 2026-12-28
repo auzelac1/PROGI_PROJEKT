@@ -15,7 +15,8 @@ function Raspored() {
     // za današnji dan jer za razdoblje od 7 dana broj preuzimanja i
     // povrataka može biti velik. Ako se ipak odluči da se prikazuje
     // razdoblje od 7 dana u startu => useState(format(addDays(new Date(), 7), 'yyyy-MM-dd')
-    const [dateTo, setDateTo] = useState(format(new Date(), 'yyyy-MM-dd'));
+    // Tonko: nek bude tjedan dana, preglednije, i vise se preuzimanja vidi
+    const [dateTo, setDateTo] = useState(format(addDays(new Date(), 7), 'yyyy-MM-dd'));
     const [port, setPort] = useState('');
     const [ports, setPorts] = useState([]);
     const [loading, setLoading] = useState(true);
