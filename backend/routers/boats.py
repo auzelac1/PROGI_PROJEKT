@@ -2,7 +2,6 @@ from datetime import date, timedelta
 
 import json
 
-
 from storage_service import MAX_PHOTO_BYTES, MAX_UPLOAD_BYTES, validate_photo
 
 from repositories import fleet
@@ -20,7 +19,7 @@ from fastapi import (
 )
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, PositiveInt
 from repositories.users import provjeri_ulogu
 
 
