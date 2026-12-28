@@ -135,9 +135,29 @@ Datoteka: `backend/repositories/statistics.py`. Ključevi rezultata kao u `Month
 
 ## Frontend i testiranje — Tonko Buncuga
 
-- [ ] `services/statisticsServices.js`: `getStatistics(dateFrom, dateTo)` sa zaglavljem `Authorization`, isto kao ostali servisi; greška nosi `status` i `data` (za poruku iz `detail` kod `400`). *(Radi se prvo, uz klase.)*
-- [ ] `components/IzvozStatistike.jsx` (propovi: podaci iz odgovora i razdoblje): kvačice za sažetak, mjesece, plovila, kategorije i usluge; izbor formata (Excel ili CSV); gumb „Izvezi”. **XLSX**: svaka odabrana tablica zaseban list (biblioteka, npr. ExcelJS ili SheetJS). **CSV**: odabrane tablice jedna ispod druge, svaka s naslovom i praznim retkom između; razdjelnik `;`, UTF-8 s BOM-om. Brojevi kao brojevi; valuta i postotak u naslovu stupca („Prihod (€)”, „Zauzetost (%)”, vrijednost ×100); `None` kao prazna ćelija; mjesec kao tekst („srpanj 2026.”). Ime datoteke `statistika_<od>_<do>.<nastavak>` (npr. `statistika_2026-01_2026-12.xlsx`). Poruke: nijedna tablica ili nijedan format (7a); greška pri izradi datoteke (8a).
+- [x] `services/statisticsServices.js`: `getStatistics(dateFrom, dateTo)` sa zaglavljem `Authorization`, isto kao ostali servisi; greška nosi `status` i `data` (za poruku iz `detail` kod `400`). *(Radi se prvo, uz klase.)*
+- [x] `components/IzvozStatistike.jsx` (propovi: podaci iz odgovora i razdoblje): kvačice za sažetak, mjesece, plovila, kategorije i usluge; izbor formata (Excel ili CSV); gumb „Izvezi”. **XLSX**: svaka odabrana tablica zaseban list (biblioteka, npr. ExcelJS ili SheetJS). **CSV**: odabrane tablice jedna ispod druge, svaka s naslovom i praznim retkom između; razdjelnik `;`, UTF-8 s BOM-om. Brojevi kao brojevi; valuta i postotak u naslovu stupca („Prihod (€)”, „Zauzetost (%)”, vrijednost ×100); `None` kao prazna ćelija; mjesec kao tekst („srpanj 2026.”). Ime datoteke `statistika_<od>_<do>.<nastavak>` (npr. `statistika_2026-01_2026-12.xlsx`). Poruke: nijedna tablica ili nijedan format (7a); greška pri izradi datoteke (8a).
 - [ ] **Ručna provjera statistike**, prijavljen kao voditelj: zadana tekuća godina, promjena razdoblja, poruke `400` (više od 24 mjeseca, više od 12 mjeseci unaprijed), brojevi u skladu s testnim podacima, oba formata izvoza otvorena u Excelu (hrvatski znakovi, decimale). Kao admin, djelatnik i klijent ruta vraća `403`, a stranica se ne otvara.
+
+**Spajanje na stranicu — spremno za Anu B.:**
+
+```jsx
+import { getStatistics } from '../services/statisticsServices';
+import IzvozStatistike from '../components/IzvozStatistike';
+
+// Datumi su puni ISO datumi: prvi i zadnji dan odabranog razdoblja.
+const data = await getStatistics(dateFrom, dateTo);
+// Spremiti data, dateFrom i dateTo zajedno kao zadnji uspješno učitan rezultat.
+// U prikazu (rezultat = taj spremljeni objekt):
+<IzvozStatistike
+  data={rezultat.data}
+  dateFrom={rezultat.dateFrom}
+  dateTo={rezultat.dateTo}
+/>
+```
+
+Izvozu predavati razdoblje **učitanih podataka**, ne nove vrijednosti filtara prije klika „Prikaži”. Komponenta sama ne dohvaća podatke niti mijenja stranicu. Bez podataka izvoz je onemogućen. Sva polja iz odgovora koriste se po dogovorenim ključevima; XLSX iznose `Decimal` pretvara u brojeve, postotke množi sa 100, a `null` ostavlja praznim. Mjesečna tablica uključuje redak „Ukupno”. CSV koristi decimalni zarez za hrvatski Excel i navodnike za tekst s razdjelnicima, navodnicima ili novim redom. XLSX koristi ExcelJS koji se učitava tek pri izvozu.
+
 
 ## Frontend — Ana Bartulović
 
@@ -168,7 +188,7 @@ Isti broj znači da se može raditi istodobno.
 | 2 | Baza | testni podaci za statistiku | **Ana Uzelac** |
 | 2 | Backend | repozitorij: mjeseci i plovila | **Antonija Gudelj** |
 | 2 | Backend | repozitorij: kategorije i usluge (nakon `update_reservation`) | **Nikolina Žderić** |
-| 2 | Frontend | `statisticsServices.js`, zatim izvoz | **Tonko Buncuga** |
+| 2 | Frontend | `statisticsServices.js` i izvoz (implementirano i spremno za spajanje na stranicu) | **Tonko Buncuga** |
 | 2 | Frontend | stranica `/statistics`: razdoblje, sažetak, graf, mjesečna tablica (nakon zadataka iz upravljanja) | **Ana Bartulović** |
 | 2 | Frontend | tablice plovila, kategorija i usluga (nakon `/reservations`) | **Luka Martinić** |
 | 3 | Spajanje | Ana B. umeće Lukine tablice i Tonkov izvoz; stranica s lažnih podataka prelazi na pravu rutu | **Ana B., Luka, Tonko** |
