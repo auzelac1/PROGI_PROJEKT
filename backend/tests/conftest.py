@@ -35,14 +35,14 @@ def app_module(isolated_environment):
 
 @pytest.fixture
 def client(app_module, monkeypatch):
-    from routers import boats, client_reservations, schedule
+    from routers import admin_reservations, boats, client_reservations, schedule
 
     class FixedDate(date):
         @classmethod
         def today(cls):
             return cls(2030, 6, 1)
 
-    for module in (boats, client_reservations, schedule):
+    for module in (admin_reservations, boats, client_reservations, schedule):
         monkeypatch.setattr(module, "date", FixedDate)
     with TestClient(app_module.app) as test_client:
         yield test_client
