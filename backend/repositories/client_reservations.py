@@ -243,18 +243,20 @@ def delete_expired_holds(conn):
             """
    
     conn.execute(query, (HOLD_DURATION,))
-def is_period_available(ship_id, start_date, end_date, conn):
+    
+def is_period_available(ship_id, start_date, end_date, conn, exclude_reservation_id=None):
     query = """
         SELECT 1
         FROM rezervacija
         WHERE id_brod = %(ship_id)s
           AND datum_preuzimanja <= %(end_date)s
           AND datum_povratka >= %(start_date)s
+          AND (%(exclude_reservation_id)s::bigint is null or %(exclude_reservation_id)s != id_rezervacije)
           AND (status = 'potvrdena'
                OR (status = 'u tijeku' AND vrijeme_nastanak > now() - %(hold_duration)s))
         LIMIT 1
         """
-    params = {"ship_id": ship_id, "start_date": start_date, "end_date": end_date, "hold_duration": HOLD_DURATION}
+    params = {"ship_id": ship_id, "start_date": start_date, "end_date": end_date, "hold_duration": HOLD_DURATION, "exclude_reservation_id": exclude_reservation_id}
     reservation_overlaps = conn.execute(query, params).fetchone() is not None
 
     if reservation_overlaps:

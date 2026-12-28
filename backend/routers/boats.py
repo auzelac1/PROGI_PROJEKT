@@ -137,14 +137,14 @@ def search_boats_endpoint(
 
 
 @router.get("/boats/{id_brod}/busy")
-def boat_busy_dates(id_brod: int, date_from: date | None = None, date_to: date | None = None):
+def boat_busy_dates(id_brod: int, date_from: date | None = None, date_to: date | None = None, exclude_reservation: PositiveInt | None = None):
     if date_from is None:
         date_from = date.today()
     if date_to is None:
         date_to = date_from + timedelta(days=366)  # isto kao create_hold i kalendar (OdabirTermina)
     if date_from > date_to:
         raise HTTPException(status_code=400, detail="Početni datum mora biti prije završnog.")
-    return fleet.get_boat_busy_dates(id_brod, date_from, date_to)
+    return fleet.get_boat_busy_dates(id_brod, date_from, date_to, exclude_reservation)
 
 
 @router.get("/categories")

@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field, PositiveInt
 from email_service import send_cancellation_emails, send_change_email
 from repositories.admin_reservations import get_cancelled_reservations, update_reservation, get_all_reservations
 from repositories.users import provjeri_ulogu
-from datetime import date, time
+from datetime import date, time, timedelta
 from typing import Literal
 from decimal import Decimal
 from routers.errors import ERROR_STATUS
@@ -59,7 +59,19 @@ def retry_cancellation_email(body: CancellationEmailRequest):
 @router.patch("/alter-reservation", response_model=tuple[AdminReservation, bool | None])
 def alter_reservation(alter_res_req: AlterReservationRequest):
 
-    #provjera upita prije baze - napravi
+    #provjera upita prije baze
+    if alter_res_req.status == 'otkazana' and (alter_res_req.reason is None or alter_res_req.reason.strip() == ""):
+        raise HTTPException(400, "Upišite razlog otkazivanja.")
+    if alter_res_req.status == 'potvrdena':
+        danas = date.today()
+        if alter_res_req.start_date < danas + timedelta(days=1):
+            raise HTTPException(400, "Početak može biti najranije sutra.")
+        if alter_res_req.start_date > danas + timedelta(days=366):
+            raise HTTPException(400, "Ne može se rezervirati više od godine dana unaprijed.")
+        if alter_res_req.end_date < alter_res_req.start_date:
+            raise HTTPException(400, "Kraj rezervacije ne može biti prije početka rezervacije.")
+        if (alter_res_req.end_date - alter_res_req.start_date).days + 1 > 30:
+            raise HTTPException(400, "Rezervacija može trajati najviše 30 dana.")
 
     altered_reservation, changed, error_code = update_reservation(alter_res_req.reservation_id, 
                                         alter_res_req.status, alter_res_req.reason,

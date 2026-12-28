@@ -39,8 +39,8 @@ def get_boat_info(id_boat):
 
             return boat_info
 
-def get_boat_busy_dates(id_boat, date_from, date_to):
-    params = {"id": id_boat, "od": date_from, "do": date_to, "hold_duration": HOLD_DURATION}
+def get_boat_busy_dates(id_boat, date_from, date_to, exclude_reservation = None):
+    params = {"id": id_boat, "od": date_from, "do": date_to, "hold_duration": HOLD_DURATION, "exclude_reservation": exclude_reservation}
     with get_connection() as conn:
         return conn.execute("""
             select datum_preuzimanja as od, datum_povratka as do, 'rezervacija' as izvor
@@ -48,6 +48,7 @@ def get_boat_busy_dates(id_boat, date_from, date_to):
             where id_brod = %(id)s
               and datum_preuzimanja <= %(do)s
               and datum_povratka >= %(od)s
+              and (%(exclude_reservation)s::bigint is null or %(exclude_reservation)s != id_rezervacije)
               and (status = 'potvrdena'
                    or (status = 'u tijeku' and vrijeme_nastanak > now() - %(hold_duration)s))
 
