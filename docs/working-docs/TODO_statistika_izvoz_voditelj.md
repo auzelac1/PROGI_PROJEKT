@@ -130,8 +130,8 @@ Datoteka: `backend/repositories/statistics.py`. Ključevi rezultata kao u `Month
 
 *(Nakon `update_reservation`.)* Datoteka: `backend/repositories/statistics.py`. Ključevi kao u `CategoryStatistics` i `ServiceStatistics`. Ubrajaju se potvrđene rezervacije s preuzimanjem u razdoblju.
 
-- [ ] **Kategorije** (`get_cat_stat`): **sve četiri** (`jedrilica`, `motorni brod`, `katamaran`, `ostalo`, npr. `VALUES` i `LEFT JOIN`), i one bez rezervacija. Put: `rezervacija` → `brod` → `model.kategorija`. `rented_days` = **svi** dani tih rezervacija (`datum_povratka - datum_preuzimanja + 1`, bez rezanja na razdoblje). Poredano po broju rezervacija silazno, zatim po nazivu.
-- [ ] **Usluge** (`get_services_stat`): **sve** iz `dodatne_usluge` (`LEFT JOIN` na `rezervacija_usluga` i rezervacije u razdoblju), i one bez rezervacija. `reservations` = broj takvih rezervacija s tom uslugom; `reservation_share` = taj broj / broj **svih** potvrđenih rezervacija s preuzimanjem u razdoblju (`NULLIF`, pa `None` kad ih nema). Poredano po broju rezervacija silazno, zatim po nazivu.
+- [x] **Kategorije** (`get_cat_stat`): **sve četiri** (`jedrilica`, `motorni brod`, `katamaran`, `ostalo`, npr. `VALUES` i `LEFT JOIN`), i one bez rezervacija. Put: `rezervacija` → `brod` → `model.kategorija`. `rented_days` = **svi** dani tih rezervacija (`datum_povratka - datum_preuzimanja + 1`, bez rezanja na razdoblje). Poredano po broju rezervacija silazno, zatim po nazivu.
+- [x] **Usluge** (`get_services_stat`): **sve** iz `dodatne_usluge` (`LEFT JOIN` na `rezervacija_usluga` i rezervacije u razdoblju), i one bez rezervacija. `reservations` = broj takvih rezervacija s tom uslugom; `reservation_share` = taj broj / broj **svih** potvrđenih rezervacija s preuzimanjem u razdoblju (`NULLIF`, pa `None` kad ih nema). Poredano po broju rezervacija silazno, zatim po nazivu.
 
 ## Frontend i testiranje — Tonko Buncuga
 
