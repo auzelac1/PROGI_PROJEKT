@@ -174,9 +174,9 @@ Izvozu predavati razdoblje **učitanih podataka**, ne nove vrijednosti filtara p
 
 *(Nakon `/reservations`.)* Komponente primaju retke iz odgovora; poredak već dolazi s backenda, pa ga frontend ne mijenja.
 
-- [ ] `components/TablicaPlovila.jsx` (`fleet_occupancy`): plovilo (oznaka „deaktivirano” kad je `active` false), luka, dani najma, dostupni dani, zauzetost (postotak, `None` kao „—”), prihod (€). `key` = `boat_id`.
-- [ ] `components/TablicaKategorija.jsx` (`cat_stat`): kategorija, rezervacije, dani najma, prihod. `key` = `category_name`.
-- [ ] `components/TablicaUsluga.jsx` (`services_stat`): usluga, rezervacije, udio (postotak, `None` kao „—”). `key` = `service_id`.
+- [x] `components/TablicaPlovila.jsx` (`fleet_occupancy`): plovilo (oznaka „deaktivirano” kad je `active` false), luka, dani najma, dostupni dani, zauzetost (postotak, `None` kao „—”), prihod (€). `key` = `boat_id`.
+- [x] `components/TablicaKategorija.jsx` (`cat_stat`): kategorija, rezervacije, dani najma, prihod. `key` = `category_name`.
+- [x] `components/TablicaUsluga.jsx` (`services_stat`): usluga, rezervacije, udio (postotak, `None` kao „—”). `key` = `service_id`.
 
 ## Podjela zadataka (statistika i izvoz)
 
