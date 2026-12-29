@@ -31,6 +31,8 @@ function pretvoriUBroj(value, multiplier = 1) {
 
 // svaku vrstu statistike slozimo u isti oblik: zaglavlja i redove celija
 // stupciSDecimalama su indeksi stupaca, od nule, za prikaz na dvije decimale u Excelu
+// stupciSPostocima su indeksi stupaca koje CSV zapisuje na dvije decimale
+// svaka tablica ima oba popisa; prazan popis znaci da nema takvih stupaca
 function pripremiTablicu(idTablice, podaci) { 
     switch (idTablice) { 
         case 'summary': {
@@ -44,7 +46,8 @@ function pripremiTablicu(idTablice, podaci) {
                     pretvoriUBroj(sazetak.avg_occupancy, 100), 
                     pretvoriUBroj(sazetak.cancelled)
                 ]],
-                stupciSDecimalama: [1, 2]
+                stupciSDecimalama: [1, 2],
+                stupciSPostocima: [2]
             };
         } 
 
@@ -79,7 +82,8 @@ function pripremiTablicu(idTablice, podaci) {
             return { 
                 zaglavlja: ['Mjesec', 'Rezervacije', 'Otkazane', 'Prihod (€)'], 
                 redovi, 
-                stupciSDecimalama: [3]
+                stupciSDecimalama: [3],
+                stupciSPostocima: []
             };
         }
 
@@ -95,7 +99,8 @@ function pripremiTablicu(idTablice, podaci) {
                     pretvoriUBroj(plovilo.occupancy, 100), 
                     pretvoriUBroj(plovilo.revenue) 
                 ]),
-                stupciSDecimalama: [5, 6]
+                stupciSDecimalama: [5, 6],
+                stupciSPostocima: [5]
             }; 
 
         case 'cat_stat':
@@ -107,7 +112,8 @@ function pripremiTablicu(idTablice, podaci) {
                     pretvoriUBroj(kategorija.rented_days), 
                     pretvoriUBroj(kategorija.revenue) 
                 ]),
-                stupciSDecimalama: [3]
+                stupciSDecimalama: [3],
+                stupciSPostocima: []
             };
 
         case 'services_stat':
@@ -118,7 +124,8 @@ function pripremiTablicu(idTablice, podaci) {
                     pretvoriUBroj(usluga.reservations), 
                     pretvoriUBroj(usluga.reservation_share, 100)
                 ]),
-                stupciSDecimalama: [2]
+                stupciSDecimalama: [2],
+                stupciSPostocima: [2]
             }; 
 
         default:
@@ -126,14 +133,15 @@ function pripremiTablicu(idTablice, podaci) {
     } 
 } 
 
-function pripremiCsvCeliju(vrijednost) { 
+function pripremiCsvCeliju(vrijednost, jePostotak = false) {
     if (vrijednost === null || vrijednost === undefined) {
         return '';
     }
 
     // hrvatski Excel koristi decimalni zarez. Brojevima ne dodajemo valutu ni znak %
     if (typeof vrijednost === 'number') { 
-        return String(vrijednost).replace('.', ',');
+        const tekst = jePostotak ? vrijednost.toFixed(2) : String(vrijednost);
+        return tekst.replace('.', ',');
     }
 
     // tekst stavimo u navodnike jer moze sadrzavati ; ili prijelom retka
@@ -150,7 +158,10 @@ function napraviCsvDatoteku(tablice) {
         const csvRedovi = [];
 
         for (const red of redoviTablice) {
-            const celije = red.map(pripremiCsvCeliju); 
+            const celije = red.map((vrijednost, indeks) => {
+                const jePostotak = tablica.stupciSPostocima.includes(indeks);
+                return pripremiCsvCeliju(vrijednost, jePostotak);
+            });
             csvRedovi.push(celije.join(';'));
         }
 

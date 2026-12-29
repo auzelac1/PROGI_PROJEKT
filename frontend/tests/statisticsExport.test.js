@@ -56,13 +56,18 @@ test('XLSX ima pet listova, numeričke iznose/postotke, prazne ćelije i mjeseč
 });
 
 test('CSV ima BOM, hrvatske znakove, decimalni zarez, navodnike i razmake između tablica', async () => {
-    const file = await createStatisticsExport({ ...base, format: 'csv' });
+    const csvData = structuredClone(data);
+    csvData.summary.avg_occupancy = 10 / 29;
+    csvData.fleet_occupancy[0].occupancy = 2 / 3;
+    const file = await createStatisticsExport({ ...base, data: csvData, format: 'csv' });
     assert.equal(file.filename, 'statistika_2026-01_2026-12.csv');
     assert.equal(file.blob.type, 'text/csv;charset=utf-8');
     const bytes = new Uint8Array(await file.blob.arrayBuffer());
     assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
     const csv = await file.blob.text();
-    assert.ok(csv.includes('2;14200,5;12,5;1'));
+    assert.ok(csv.includes('2;14200,5;34,48;1'));
+    assert.ok(csv.includes(';5;40;66,67;14200,5'));
+    assert.ok(csv.includes('"Čišćenje";1;50,00'));
     assert.ok(csv.includes('"srpanj 2026.";2;1;14200,5'));
     assert.ok(csv.includes('"Čiovo; ""Šime""\nŽuti"'));
     assert.ok(csv.includes('"Bura";"Deaktivirano";"Zadar";0;0;;0'));
