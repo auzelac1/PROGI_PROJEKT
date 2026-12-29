@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { getPorts } from "../services/fleetServices";
 import { addDays, format, isSameDay } from "date-fns";
 import Ucitavanje from "../components/Ucitavanje";
-import { getAllReservations } from "../services/adminReservationServices";
+import { getSchedule } from "../services/scheduleServices";
 import { hr } from 'date-fns/locale';
 
 function Raspored() {
@@ -34,7 +34,18 @@ function Raspored() {
     const [preostaliPovratci, setPreostaliPovratci] = useState([]);
 
     useEffect(() => {
-        getAllReservations({status: 'potvrdena', date_from: dateFrom, date_to: dateTo}).then((reservations) => {
+        /*
+        Tonko: prije je tu bilo getAllReservations umjesto getSchedule, radilo je jer ustvari trazi 
+        istu stvar, no ne bi uspjelo na acc djelatnika zbog restrikcija
+        
+        prije:
+        admin:      INFO:     127.0.0.1:42415 - "GET /api/reservations/all?status=potvrdena&date_from=2026-12-29&date_to=2027-01-05 HTTP/1.1" 200 OK
+        djelatnik:  INFO:     127.0.0.1:65231 - "GET /api/reservations/all?status=potvrdena&date_from=2026-12-29&date_to=2027-01-05 HTTP/1.1" 403 Forbidden
+        
+        nakon: 
+        INFO:     127.0.0.1:1084 - "GET /api/schedule?date_from=2026-12-29&date_to=2027-01-05 HTTP/1.1" 200 OK
+        */
+        getSchedule({date_from: dateFrom, date_to: dateTo}).then((reservations) => {
             let pickups = reservations.sort((a, b) => new Date(a.start_date) > new Date(b.start_date) ? 1 : new Date(a.start_date) < new Date(b.start_date) ? -1 : a.pick_up_time > b.pick_up_time ? 1 : -1).filter((r) => new Date(r.start_date) >= new Date(dateFrom));
             setPreuzimanja(pickups);
             setPreostalaPreuzimanja(pickups.filter((r) => r.start_date !== format(new Date(), "yyyy-MM-dd") || r.pick_up_time > format(new Date(), "HH:mm:ss")));
@@ -50,7 +61,8 @@ function Raspored() {
     function handleFilter(e) {
         e.preventDefault();
         setLoading(true);
-        getAllReservations({status: 'potvrdena', date_from: dateFrom, date_to: dateTo}).then((reservations) => {
+        setError(false);
+        getSchedule({date_from: dateFrom, date_to: dateTo}).then((reservations) => {
             let pickups = reservations.sort((a, b) => new Date(a.start_date) > new Date(b.start_date) ? 1 : new Date(a.start_date) < new Date(b.start_date) ? -1 : a.pick_up_time > b.pick_up_time ? 1 : -1).filter((r) => new Date(r.start_date) >= new Date(dateFrom)).filter((r) => r.port_name === port || port === '');
             setPreuzimanja(pickups);
             setPreostalaPreuzimanja(pickups.filter((r) => r.start_date !== format(new Date(), "yyyy-MM-dd") || r.pick_up_time > format(new Date(), "HH:mm:ss")));
