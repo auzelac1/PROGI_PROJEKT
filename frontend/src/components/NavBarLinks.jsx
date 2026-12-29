@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 
 function NavBarLinks({ user }) {
+    const [failedPicture, setFailedPicture] = useState(null);
+    const showPicture = user?.picture && user.picture !== failedPicture;
     // Sigurnosna provjera: ako je user null, uloga će biti null i neće se rušiti
     const uloga = user?.uloga ? user.uloga.toUpperCase() : null;
     const isLoggedIn = !!uloga && uloga !== "KORISNIK";
@@ -82,11 +85,23 @@ function NavBarLinks({ user }) {
 
             {isLoggedIn && (
                 <li className="nav-item">
-                    <Link to="/profile" className="nav-link">
-                        <svg width="19" height="21" viewBox="0 0 19 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <Link to="/profile" className="nav-link nav-profile-link">
+                        {showPicture ? (
+                            <img
+                                src={user.picture}
+                                alt=""
+                                className="nav-profile-photo"
+                                width="24"
+                                height="24"
+                                referrerPolicy="no-referrer"
+                                onError={() => setFailedPicture(user.picture)}
+                            />
+                        ) : (
+                        <svg width="19" height="21" viewBox="0 0 19 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M17.25 19.25V17.25C17.25 16.1891 16.8286 15.1717 16.0784 14.4216C15.3283 13.6714 14.3109 13.25 13.25 13.25H5.25C4.18913 13.25 3.17172 13.6714 2.42157 14.4216C1.67143 15.1717 1.25 16.1891 1.25 17.25V19.25M13.25 5.25C13.25 7.45914 11.4591 9.25 9.25 9.25C7.04086 9.25 5.25 7.45914 5.25 5.25C5.25 3.04086 7.04086 1.25 9.25 1.25C11.4591 1.25 13.25 3.04086 13.25 5.25Z" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#012A4A"/>
                         </svg>
-                        {[user.ime, user.prezime].filter(Boolean).join(' ') || 'Moj profil'}
+                        )}
+                        <span>{[user.ime, user.prezime].filter(Boolean).join(' ') || 'Moj profil'}</span>
                     </Link>
                 </li>
             )}

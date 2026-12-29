@@ -232,6 +232,8 @@ body:has(.pregled) {
 }
 
 .pregled-header .nav-link {
+  display: flex;
+  align-items: center;
   color: var(--pr-ink);
   font-weight: 600;
   font-size: 1.05rem;
@@ -305,6 +307,20 @@ body:has(.pregled) {
 
 .pregled .ship-img-fallback {
   background: linear-gradient(160deg, #cfe3ea, #8fb9c6);
+}
+
+.nav-profile-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-profile-photo {
+  width: 24px;
+  height: 24px;
+  margin-right: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .pregled .ship-card {
