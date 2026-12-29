@@ -10,6 +10,7 @@ import { hr } from 'date-fns/locale';
 import DetaljiRezervacije from "../components/DetaljiRezervacije";
 import { useProfileContext } from "../contexts/ProfileContext";
 import UrediRezervaciju from "../components/UrediRezervaciju";
+import Alert from "../components/Alert";
 
 function Raspored() {
 
@@ -40,6 +41,8 @@ function Raspored() {
     const [povratci, setPovratci] = useState([]);
     const [preostalaPreuzimanja, setPreostalaPreuzimanja] = useState([]);
     const [preostaliPovratci, setPreostaliPovratci] = useState([]);
+
+    const [spremljenoStatus, setSpremljenoStatus] = useState([]);
 
     useEffect(() => {
         /*
@@ -90,6 +93,7 @@ function Raspored() {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h1 className="my-0">Raspored preuzimanja i povrata</h1>
             </div>
+            {spremljenoStatus.length === 2 && <Alert alertText={(spremljenoStatus[1] === true ? 'Izmjene su pohranjene. Klijent je obaviješten e-poštom.' : (spremljenoStatus[1] === false ? 'Izmjene su pohranjene, ali klijentu nije poslana e-pošta.' : 'Nema promjena.'))} alertType={spremljenoStatus[1] === true ? 'success' : (spremljenoStatus[1] === false ? 'danger' : 'primary')} onClose={() => {setSpremljenoStatus([])}} />}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
                     <form onSubmit={handleFilter}>
@@ -214,7 +218,7 @@ function Raspored() {
         {/* onOtkazi trenutno miče prozor DetaljiRezervacije, kad 
             Ana napravi OtkazRezervacije urediti što radi onOtkazi  */}
         {showReservation && <DetaljiRezervacije rezervacija={showReservation} otvoren={showReservation} onZatvori={() => setShowReservation(false)} samoPregled={loggedUser.uloga === 'admin' ? false : true} onUredi={() => {setEditReservation(showReservation); setShowReservation(false);}} onOtkazi={() => setShowReservation(false)} />} 
-        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(a, b) => console.log(a, b)} />}
+        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
         <PublicFooter/>
     </main>
   );

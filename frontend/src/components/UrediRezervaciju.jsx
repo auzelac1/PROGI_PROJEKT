@@ -26,6 +26,8 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
     const [endDate, setEndDate] = useState(rezervacija.end_date);
     const [brojDana, setBrojDana] = useState(differenceInCalendarDays(parseISO(rezervacija.end_date), parseISO(rezervacija.start_date)) + 1)
 
+    const [saving, setSaving] = useState(false);
+
     useEffect(() => {
 
         async function fetchData() {
@@ -67,8 +69,9 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
             "num_of_people": validno.brojOsoba,
             "services": odabraneUsluge
         }
+        setSaving(true);
         alterReservation(novaRezervacija).then((response) => {
-            onSpremljeno(response[0], response[1]);
+            onSpremljeno([response[0], response[1]]);
         }).catch((e) => {
             if (e.response?.status === 400) {
                 //Do ovdje nikad ne bi trebalo doći jer se
@@ -78,7 +81,7 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
             } else {
                 setError('Dogodila se pogreška prilikom izmjene rezervacije.');
             }
-        })
+        }).finally(() => {setSaving(false);})
     }
 
   return (
@@ -119,8 +122,9 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
                     className="btn pregled-btn w-100 mt-3 py-2 px-4 d-flex align-items-center justify-content-center"
                     style={{ height: '48px', fontSize: '1.05rem' }}
                     onClick={handleEditReservation}
+                    disabled={saving}
                     >
-                    Potvrdi izmjene
+                    {saving ? 'Spremanje...' : 'Potvrdi izmjene'}
                 </button>
             </div>
           </div>
