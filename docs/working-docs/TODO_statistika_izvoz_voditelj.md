@@ -130,8 +130,8 @@ Datoteka: `backend/repositories/statistics.py`. Ključevi rezultata kao u `Month
 
 *(Nakon `update_reservation`.)* Datoteka: `backend/repositories/statistics.py`. Ključevi kao u `CategoryStatistics` i `ServiceStatistics`. Ubrajaju se potvrđene rezervacije s preuzimanjem u razdoblju.
 
-- [ ] **Kategorije** (`get_cat_stat`): **sve četiri** (`jedrilica`, `motorni brod`, `katamaran`, `ostalo`, npr. `VALUES` i `LEFT JOIN`), i one bez rezervacija. Put: `rezervacija` → `brod` → `model.kategorija`. `rented_days` = **svi** dani tih rezervacija (`datum_povratka - datum_preuzimanja + 1`, bez rezanja na razdoblje). Poredano po broju rezervacija silazno, zatim po nazivu.
-- [ ] **Usluge** (`get_services_stat`): **sve** iz `dodatne_usluge` (`LEFT JOIN` na `rezervacija_usluga` i rezervacije u razdoblju), i one bez rezervacija. `reservations` = broj takvih rezervacija s tom uslugom; `reservation_share` = taj broj / broj **svih** potvrđenih rezervacija s preuzimanjem u razdoblju (`NULLIF`, pa `None` kad ih nema). Poredano po broju rezervacija silazno, zatim po nazivu.
+- [x] **Kategorije** (`get_cat_stat`): **sve četiri** (`jedrilica`, `motorni brod`, `katamaran`, `ostalo`, npr. `VALUES` i `LEFT JOIN`), i one bez rezervacija. Put: `rezervacija` → `brod` → `model.kategorija`. `rented_days` = **svi** dani tih rezervacija (`datum_povratka - datum_preuzimanja + 1`, bez rezanja na razdoblje). Poredano po broju rezervacija silazno, zatim po nazivu.
+- [x] **Usluge** (`get_services_stat`): **sve** iz `dodatne_usluge` (`LEFT JOIN` na `rezervacija_usluga` i rezervacije u razdoblju), i one bez rezervacija. `reservations` = broj takvih rezervacija s tom uslugom; `reservation_share` = taj broj / broj **svih** potvrđenih rezervacija s preuzimanjem u razdoblju (`NULLIF`, pa `None` kad ih nema). Poredano po broju rezervacija silazno, zatim po nazivu.
 
 ## Frontend i testiranje — Tonko Buncuga
 
@@ -174,9 +174,9 @@ Izvozu predavati razdoblje **učitanih podataka**, ne nove vrijednosti filtara p
 
 *(Nakon `/reservations`.)* Komponente primaju retke iz odgovora; poredak već dolazi s backenda, pa ga frontend ne mijenja.
 
-- [ ] `components/TablicaPlovila.jsx` (`fleet_occupancy`): plovilo (oznaka „deaktivirano” kad je `active` false), luka, dani najma, dostupni dani, zauzetost (postotak, `None` kao „—”), prihod (€). `key` = `boat_id`.
-- [ ] `components/TablicaKategorija.jsx` (`cat_stat`): kategorija, rezervacije, dani najma, prihod. `key` = `category_name`.
-- [ ] `components/TablicaUsluga.jsx` (`services_stat`): usluga, rezervacije, udio (postotak, `None` kao „—”). `key` = `service_id`.
+- [x] `components/TablicaPlovila.jsx` (`fleet_occupancy`): plovilo (oznaka „deaktivirano” kad je `active` false), luka, dani najma, dostupni dani, zauzetost (postotak, `None` kao „—”), prihod (€). `key` = `boat_id`.
+- [x] `components/TablicaKategorija.jsx` (`cat_stat`): kategorija, rezervacije, dani najma, prihod. `key` = `category_name`.
+- [x] `components/TablicaUsluga.jsx` (`services_stat`): usluga, rezervacije, udio (postotak, `None` kao „—”). `key` = `service_id`.
 
 ## Podjela zadataka (statistika i izvoz)
 

@@ -157,7 +157,7 @@ Servis `adminReservationServices.js` Tonko je implementirao i može se koristiti
 
 **Nove datoteke:**
 
-- [ ] `components/DetaljiRezervacije.jsx`: **prozor** (npr. `PregledModal` s `velik`) sa svim podacima iz retka: broj rezervacije, status, klijent (ime, prezime, e-pošta, telefon), plovilo, luka, datumi s vremenima preuzimanja i povratka, broj osoba, usluge (nazivi iz parova), ukupna cijena. Gumbi „Uredi” i „Otkaži” samo kad je `editable`. Prop `samoPregled`: kad je `true`, gumba nema nikad (koristi ga Ianov raspored).
+- [x] `components/DetaljiRezervacije.jsx`: **prozor** (npr. `PregledModal` s `velik`) sa svim podacima iz retka: broj rezervacije, status, klijent (ime, prezime, e-pošta, telefon), plovilo, luka, datumi s vremenima preuzimanja i povratka, broj osoba, usluge (nazivi iz parova), ukupna cijena. Gumbi „Uredi” i „Otkaži” samo kad je `editable`. Prop `samoPregled`: kad je `true`, gumba nema nikad (koristi ga Ianov raspored).
 - [ ] `pages/AdminRezervacije.jsx` na `/reservations`, u `App.jsx` unutar `<ProtectedRoute allowedRoles={["admin"]} …>`: filtri status (izbornik Potvrđene / Otkazane / Sve; zadano Potvrđene, a „Sve” znači ne slati `status`), razdoblje (od, do) i polje za pretragu klijenta; tablica s odabranim poljima iz `AdminReservation` (npr. broj, klijent, plovilo, datumi, status); klik na redak otvara `DetaljiRezervacije`; „Otkaži” otvara Anin `OtkazRezervacije`, „Uredi” Ianov `UrediRezervaciju`; nakon uspjeha redak u tablici i prozor zamijeniti vraćenom rezervacijom (ili ponovno učitati popis); prazno stanje („Nema rezervacija za odabrane filtre.”).
 
 ## Frontend — Ana Bartulović
