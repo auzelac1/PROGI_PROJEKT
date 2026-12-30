@@ -69,10 +69,10 @@ function Login() {
                                 <fieldset disabled={submitting}>
                                     <label className="form-label" htmlFor="test-role">Uloga</label>
                                     <select id="test-role" name="uloga" className="form-select mb-3" defaultValue="klijent">
-                                        <option value="admin">Admin</option> 
-                                        <option value="klijent">Klijent</option> 
                                         <option value="voditelj">Voditelj</option> 
+                                        <option value="klijent">Klijent</option> 
                                         <option value="djelatnik">Djelatnik</option> 
+                                        <option value="admin">Admin</option> 
                                     </select> 
                                     <label className="form-label" htmlFor="test-password">Interna lozinka</label> 
                                     <input id="test-password" name="password" type="password" className="form-control"
