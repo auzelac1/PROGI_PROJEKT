@@ -3,14 +3,17 @@ import { eur } from '../utils/format';
 
 const rijecDana = (n) => (n === 1 ? 'dan' : 'dana');
 
+function dopusteneUsluge(ids, usluge) {
+  if (!Array.isArray(ids)) return [];
+  const dopusteni = new Set(usluge.map((u) => u.id_dodatne_usluge));
+  return ids.filter((id) => dopusteni.has(id));
+}
+
 function ucitaj(kljuc, usluge) {
   try {
     const sirovo = sessionStorage.getItem(kljuc);
     if (!sirovo) return [];
-    const ids = JSON.parse(sirovo);
-    if (!Array.isArray(ids)) return [];
-    const dopusteni = new Set(usluge.map((u) => u.id_dodatne_usluge));
-    return ids.filter((id) => dopusteni.has(id));
+    return dopusteneUsluge(JSON.parse(sirovo), usluge);
   } catch {
     return [];
   }
@@ -25,14 +28,33 @@ function spremi(kljuc, ids) {
   }
 }
 
-export default function OdabirUsluga({ usluge = [], cijenaDan, brojDana, idRezervacije, onPromjena }) {
+function razdvoji(pocetniOdabir) {
+  const ids = [];
+  const nazivi = new Map();
+  (Array.isArray(pocetniOdabir) ? pocetniOdabir : []).forEach((stavka) => {
+    const id = Array.isArray(stavka) ? stavka[0] : stavka;
+    if (!ids.includes(id)) ids.push(id);
+    if (Array.isArray(stavka)) nazivi.set(id, stavka[1]);
+  });
+  return { ids, nazivi };
+}
+
+export default function OdabirUsluga({ usluge = [], cijenaDan, brojDana, idRezervacije, pocetniOdabir, onPromjena }) {
+  const uredjivanje = pocetniOdabir !== undefined;
   const kljuc = `rezervacija-usluge-${idRezervacije}`;
-  const [stanje, setStanje] = useState(() => ({ kljuc, ids: ucitaj(kljuc, usluge) }));
+  const { ids: pocetniIds, nazivi } = razdvoji(uredjivanje ? pocetniOdabir : []);
+  const dostupni = new Set(usluge.map((u) => u.id_dodatne_usluge));
+  const povucene = pocetniIds
+    .filter((id) => !dostupni.has(id))
+    .map((id) => ({ id, naziv: nazivi.get(id) || `Usluga br. ${id}` }));
+
+  const pocetno = () => (uredjivanje ? pocetniIds : ucitaj(kljuc, usluge));
+  const [stanje, setStanje] = useState(() => ({ kljuc, ids: pocetno() }));
   const naPromjenuRef = useRef(onPromjena);
 
   let odabrane = stanje.ids;
   if (stanje.kljuc !== kljuc) {
-    odabrane = ucitaj(kljuc, usluge);
+    odabrane = pocetno();
     setStanje({ kljuc, ids: odabrane });
   }
 
@@ -41,9 +63,9 @@ export default function OdabirUsluga({ usluge = [], cijenaDan, brojDana, idRezer
   });
 
   useEffect(() => {
-    spremi(kljuc, odabrane);
+    if (!uredjivanje) spremi(kljuc, odabrane);
     if (naPromjenuRef.current) naPromjenuRef.current(odabrane);
-  }, [kljuc, odabrane]);
+  }, [kljuc, odabrane, uredjivanje]);
 
   const promijeni = (id) => {
     const sljedece = odabrane.includes(id) ? odabrane.filter((x) => x !== id) : [...odabrane, id];
@@ -59,7 +81,7 @@ export default function OdabirUsluga({ usluge = [], cijenaDan, brojDana, idRezer
     <div className="p-4 border rounded-4 bg-white shadow-sm">
       <h2 className="h4 mb-3">Dodatne usluge</h2>
 
-      {usluge.length === 0 ? (
+      {usluge.length === 0 && povucene.length === 0 ? (
         <p className="text-muted">Za ovo plovilo nema dodatnih usluga.</p>
       ) : (
         <div className="list-group mb-3">
@@ -76,6 +98,27 @@ export default function OdabirUsluga({ usluge = [], cijenaDan, brojDana, idRezer
                 />
                 <span className="flex-grow-1">{u.naziv}</span>
                 <span className="fw-bold">{eur(Number(u.cijena))}</span>
+              </label>
+            );
+          })}
+          {povucene.map((p) => {
+            const id = `usluga-${idRezervacije}-povucena-${p.id}`;
+            return (
+              <label key={`povucena-${p.id}`} htmlFor={id} className="list-group-item d-flex align-items-center gap-3">
+                <input
+                  id={id}
+                  type="checkbox"
+                  className="form-check-input mt-0"
+                  checked={odabrane.includes(p.id)}
+                  onChange={() => promijeni(p.id)}
+                />
+                <span className="flex-grow-1">
+                  {p.naziv}
+                  <span className="d-block small text-muted">
+                    Usluga više nije u ponudi i bit će uklonjena ako promijenite datume ili usluge.
+                  </span>
+                </span>
+                <span className="badge text-bg-warning">Povučena</span>
               </label>
             );
           })}
