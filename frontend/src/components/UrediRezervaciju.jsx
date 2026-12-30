@@ -4,6 +4,7 @@ import Alert from './Alert';
 import OdabirTermina from './OdabirTermina';
 import { getBoat } from '../services/fleetServices';
 import OdabirUsluga from './OdabirUsluga';
+import Ucitavanje from './Ucitavanje';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 import { alterReservation } from '../services/adminReservationServices';
 
@@ -127,7 +128,7 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
                 {error && <Alert alertType={'danger'} alertText={error} />}
                 <OdabirTermina idBrod={rezervacija.ship_id} kapacitet={capacity} onError={setError} setStartDate={setStartDate} setEndDate={setEndDate} setValidateForm={setValidateForm} iskljuciRezervaciju={rezervacija.reservation_id} pocetniOd={rezervacija.start_date} pocetniDo={rezervacija.end_date} pocetniBrOsoba={rezervacija.num_of_people}/>
                 <div className="py-2"></div>
-                <OdabirUsluga usluge={!loading ? boat.services : []} cijenaDan={!loading ? boat.basics.cijena_dan : 0} brojDana={brojDana} idRezervacije={rezervacija.reservation_id} onPromjena={setOdabraneUsluge} pocetniOdabir={rezervacija.services} />
+                {loading ? <Ucitavanje /> : <OdabirUsluga usluge={boat.services} cijenaDan={boat.basics.cijena_dan} brojDana={brojDana} idRezervacije={rezervacija.reservation_id} onPromjena={setOdabraneUsluge} pocetniOdabir={rezervacija.services} />}
                 <button
                     type="submit"
                     className="btn pregled-btn w-100 mt-3 py-2 px-4 d-flex align-items-center justify-content-center"
