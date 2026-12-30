@@ -85,7 +85,7 @@ export default function SearchBar({ admin = false }) {
     <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
       <form onSubmit={handleSearch}>
         <div className="row g-3 align-items-end">
-          <div className="col-md">
+          <div className="col-12 col-sm-6 col-xl">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Kategorija</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">⛵</span>
@@ -103,7 +103,7 @@ export default function SearchBar({ admin = false }) {
           </div>
           {!admin && (
          <>
-          <div className="col-md">
+          <div className="col-12 col-sm-6 col-xl">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Datum od</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">📅</span>
@@ -118,7 +118,7 @@ export default function SearchBar({ admin = false }) {
               />
             </div>
           </div>
-          <div className="col-md">
+          <div className="col-12 col-sm-6 col-xl">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Datum do</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">🌙</span>
@@ -134,7 +134,7 @@ export default function SearchBar({ admin = false }) {
           </div>
          </>
           )}
-          <div className="col-md">
+          <div className="col-12 col-sm-6 col-xl">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">{admin ? 'Kapacitet' : 'Gosti'}</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">👥</span>
@@ -148,7 +148,7 @@ export default function SearchBar({ admin = false }) {
               />
             </div>
           </div>
-          <div className="col-md">
+          <div className="col-12 col-sm-6 col-xl">
             <label className="form-label small text-muted fw-bold text-start d-block mb-1">Luka</label>
             <div className="input-group border rounded-3 p-1 bg-light">
               <span className="input-group-text bg-transparent border-0 text-muted ps-2">⚓</span>
@@ -166,7 +166,7 @@ export default function SearchBar({ admin = false }) {
           </div>
             {admin && (
             <>
-              <div className='col-md'>
+              <div className='col-12 col-sm-6 col-xl'>
                 <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Oznaka</label>
                 <div className='input-group border rounded-3 p-1 bg-light'>
                   <span className='input-group-text bg-transparent border-0 text-muted ps-2'>#</span>
@@ -179,7 +179,7 @@ export default function SearchBar({ admin = false }) {
                   />
                 </div>
               </div>
-              <div className='col-md'>
+              <div className='col-12 col-sm-6 col-xl'>
                 <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Naziv</label>
                 <div className='input-group border rounded-3 p-1 bg-light'>
                   <span className='input-group-text bg-transparent border-0 text-muted ps-2'>🚤</span>
@@ -191,7 +191,7 @@ export default function SearchBar({ admin = false }) {
                   />
                 </div>
               </div>
-              <div className='col-md'>
+              <div className='col-12 col-sm-6 col-xl'>
                 <label className='form-label small text-muted fw-bold text-start d-block mb-1'>Status</label>
                 <div className='input-group border rounded-3 p-1 bg-light'>
                   <select
@@ -207,7 +207,7 @@ export default function SearchBar({ admin = false }) {
               </div>
             </>
           )}
-          <div className="col-md-auto">
+          <div className="col-12 col-xl-auto">
             <button
               type="submit"
               className="btn pregled-btn w-100 py-2 px-4 d-flex align-items-center justify-content-center"

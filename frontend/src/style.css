@@ -97,6 +97,7 @@
     opacity: 1;
     border-radius: 20px;
     width: 275px;
+    max-width: 100%;
     margin: 1rem auto;
 }
 
@@ -261,7 +262,7 @@
 #styleCss .login-container {
     background-color: white;
     border-radius: 10px;
-    width: 30vw;
+    width: min(420px, 90vw);
     padding: 35px;
     color: var(--primary);
     display: flex;
