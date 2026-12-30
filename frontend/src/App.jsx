@@ -43,14 +43,6 @@ function App() {
           <Route path='/profile' element={<Profile user={user} />} />
         </Route>
         <Route element={<Layout user={user} />}>
-          
-          <Route element={<ProtectedRoute allowedRoles={["admin"]} user={user} />}>
-            <Route path='/users' element={
-              <UsersProvider>
-                <Users />
-              </UsersProvider>
-            } />
-          </Route>
           <Route path='/logout' element={<Logout />} />
           <Route path='*' element={<Error404 />} />
         </Route>
@@ -61,6 +53,12 @@ function App() {
           <Route path='/fleet' element={<Fleet />} />
           <Route path='/fleet/novo' element={<NovoPlovilo />} />
           <Route path='/reservations' element={<AdminRezervacije />} />
+          <Route path='/users' element={
+              <UsersProvider>
+                <Users />
+              </UsersProvider>
+            }
+          />
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['klijent']} user={user} />}>
           <Route path='/rezervacija/:id' element={<RezervacijaPage />} />

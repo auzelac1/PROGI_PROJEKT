@@ -562,6 +562,7 @@ body:has(.pregled) {
   border-bottom: 1px solid var(--pr-line);
   color: var(--pr-ink) !important;
   background-color: #ffffff !important;
+  vertical-align: middle;
 }
 
 .pregled tr:last-child td {
