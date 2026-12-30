@@ -155,7 +155,7 @@ function Raspored() {
                     <h3 className="h3">Preuzimanja</h3>
                     {preostalaPreuzimanja.length === 0 && preuzimanja.length !== 0 && <div>Sva su plovila preuzeta.</div>}
                     {preostalaPreuzimanja.map((rezervacija) => (
-                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)}>
+                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)} style={{ cursor: 'pointer' }}>
                             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                 <h3 className="h4 mb-0">
                                     {format(new Date(rezervacija.start_date), "EEEE", { locale: hr })}, {format(new Date(rezervacija.start_date), 'd. M. yyyy.')}
@@ -186,7 +186,7 @@ function Raspored() {
                     <h3 className="h3">Povratci</h3>
                     {preostaliPovratci.length === 0 && povratci.length !== 0 && <div>Sva su plovila vraćena.</div>}
                     {preostaliPovratci.map((rezervacija) => (
-                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)}>
+                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)} style={{ cursor: 'pointer' }}>
                             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                 <h3 className="h4 mb-0">
                                     {format(new Date(rezervacija.end_date), "EEEE", { locale: hr })}, {format(new Date(rezervacija.end_date), 'd. M. yyyy.')}

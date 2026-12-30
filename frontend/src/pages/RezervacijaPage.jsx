@@ -216,9 +216,9 @@ export default function RezervacijaPage() {
   return (
     <main className='pregled'>
       <PublicHeader />
-      <div className='container py-4'>
-        <h1 className='h3 mb-1'>{ship.basics.naziv}</h1>
-        <p className='text-muted'>
+      <div className='container py-5'>
+        <h1 className='mb-2 mt-0'>{ship.basics.naziv}</h1>
+        <p className='text-muted mb-4'>
           {ship.model.proizvodjac + ' ' + ship.model.model + ', matična luka ' + ship.port.ime_luka}
         </p>
         {greskaTermina && (
@@ -248,22 +248,15 @@ export default function RezervacijaPage() {
               </p>
               <p className='mb-1'>
                 <strong>Termin: </strong>
-                {format(parseISO(blokada.start_date), 'dd.MM.yyyy') +
+                {format(parseISO(blokada.start_date), 'd. M. yyyy.') +
                   ' - ' +
-                  format(parseISO(blokada.end_date), 'dd.MM.yyyy')}
+                  format(parseISO(blokada.end_date), 'd. M. yyyy.')}
               </p>
               <p className='mb-1'>
                 <strong>Broj osoba: </strong>
                 {blokada.num_of_people}
               </p>
             </div>
-            <Prognoza
-              lat={ship.port.lat}
-              lng={ship.port.lng}
-              imeLuke={ship.port.ime_luka}
-              startDate={blokada.start_date}
-              endDate={blokada.end_date}
-            />
             <OdabirUsluga
               usluge={ship.services}
               cijenaDan={ship.basics.cijena_dan}
@@ -273,9 +266,18 @@ export default function RezervacijaPage() {
               idRezervacije={blokada.reservation_id}
               onPromjena={setOdabraneUsluge}
             />
-            <button type='button' className='btn btn-primary' onClick={rezerviraj} disabled={radi}>
-              {radi ? 'Radim…' : 'Rezerviraj'}
-            </button>
+            <div className="d-flex justify-content-end">
+              <button type='button' className='btn btn-primary px-4 py-2 mt-3 mb-2 mb-md-0' onClick={rezerviraj} disabled={radi}>
+                {radi ? 'Radim…' : 'Rezerviraj'}
+              </button>
+            </div>
+            <Prognoza
+              lat={ship.port.lat}
+              lng={ship.port.lng}
+              imeLuke={ship.port.ime_luka}
+              startDate={blokada.start_date}
+              endDate={blokada.end_date}
+            />
           </>
         )}
         {!blokada && (
@@ -288,6 +290,12 @@ export default function RezervacijaPage() {
               setStartDate={setStartDate}
               setEndDate={setEndDate}
             />
+            
+            <div className="d-flex justify-content-end">
+                <button type='button' className='btn btn-primary px-4 py-2 mt-3 mb-2 mb-md-0' onClick={nastavi} disabled={radi}>
+                  {radi ? 'Radim…' : 'Nastavi'}
+                </button>
+            </div>
             <Prognoza
               lat={ship.port.lat}
               lng={ship.port.lng}
@@ -295,9 +303,6 @@ export default function RezervacijaPage() {
               startDate={startDate}
               endDate={endDate}
             />
-            <button type='button' className='btn btn-primary' onClick={nastavi} disabled={radi}>
-              {radi ? 'Radim…' : 'Nastavi'}
-            </button>
           </>
         )}
       </div>

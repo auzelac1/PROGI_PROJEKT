@@ -97,17 +97,19 @@ export default function AdminRezervacije() {
               >
                 Status
               </label>
-              <select
-                id='filter-status'
-                className='form-select bg-light rounded-3'
-                value={forma.status}
-                onChange={(e) => promijeni('status', e.target.value)}
-              >
-                <option value='potvrdena'>Potvrđene</option>
-                <option value='otkazana'>Otkazane</option>
-                <option value="zavrsene">Završene</option>
-                <option value='sve'>Sve</option>
-              </select>
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <select
+                  id='filter-status'
+                  className='form-select border-0 bg-transparent shadow-none'
+                  value={forma.status}
+                  onChange={(e) => promijeni('status', e.target.value)}
+                >
+                  <option value='potvrdena'>Potvrđene</option>
+                  <option value='otkazana'>Otkazane</option>
+                  <option value="zavrsene">Završene</option>
+                  <option value='sve'>Sve</option>
+                </select>
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -116,13 +118,15 @@ export default function AdminRezervacije() {
               >
                 Datum od
               </label>
-              <input
-                id='filter-od'
-                type='date'
-                className='form-control bg-light rounded-3'
-                value={forma.od}
-                onChange={(e) => promijeni('od', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-od'
+                  type='date'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  value={forma.od}
+                  onChange={(e) => promijeni('od', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -131,14 +135,16 @@ export default function AdminRezervacije() {
               >
                 Datum do
               </label>
-              <input
-                id='filter-do'
-                type='date'
-                className='form-control bg-light rounded-3'
-                value={forma.do}
-                min={forma.od || undefined}
-                onChange={(e) => promijeni('do', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-do'
+                  type='date'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  value={forma.do}
+                  min={forma.od || undefined}
+                  onChange={(e) => promijeni('do', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -147,14 +153,16 @@ export default function AdminRezervacije() {
               >
                 Klijent
               </label>
-              <input
-                id='filter-pretraga'
-                type='text'
-                className='form-control bg-light rounded-3'
-                placeholder='Ime, prezime ili e-pošta'
-                value={forma.pretraga}
-                onChange={(e) => promijeni('pretraga', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-pretraga'
+                  type='text'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  placeholder='Ime, prezime ili e-pošta'
+                  value={forma.pretraga}
+                  onChange={(e) => promijeni('pretraga', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md-auto'>
               <button type='submit' className='btn pregled-btn w-100 py-2 px-4'>
