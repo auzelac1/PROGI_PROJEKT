@@ -152,12 +152,12 @@ export default function PhotoEditor({
                 style={{ height: '120px', objectFit: 'cover' }}
               />
               <div className='card-body p-2'>
-                {i === 0 && <span className='badge text-bg-primary mb-2'>Naslovna</span>}
+                {i === 0 && <span className='badge mb-2 d-inline' style={{background: '#12808F'}}>Naslovna</span>}
                 <div className='d-flex flex-wrap gap-1'>
                   {i !== 0 && (
                     <button
                       type='button'
-                      className='btn btn-outline-primary btn-sm'
+                      className='btn btn-outline-secondary btn-sm'
                       disabled={radi}
                       onClick={() => postaviNaslovnu(i)}
                     >

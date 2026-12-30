@@ -9,6 +9,8 @@ import Ucitavanje from '../components/Ucitavanje';
 import { getAllReservations } from '../services/adminReservationServices';
 import { datum } from '../utils/datumi';
 import { porukaGreske } from '../utils/greske';
+import { isBefore, format } from 'date-fns';
+import UrediRezervaciju from '../components/UrediRezervaciju';
 
 const POCETNI_FILTRI = { status: 'potvrdena', od: '', do: '', pretraga: '' };
 
@@ -32,17 +34,26 @@ export default function AdminRezervacije() {
   const [error, setError] = useState('');
   const [odabrana, setOdabrana] = useState(null);
 
+  const [editReservation, setEditReservation] = useState(false);
+  const [spremljenoStatus, setSpremljenoStatus] = useState([]);
+
   useEffect(() => {
     let otkazano = false;
     getAllReservations({
-      status: filtri.status === 'sve' ? undefined : filtri.status,
+      status: filtri.status === 'sve' || filtri.status === 'zavrsene' ? undefined : filtri.status,
       date_from: filtri.od,
       date_to: filtri.do,
       search: filtri.pretraga
     })
       .then((podaci) => {
         if (otkazano) return;
-        setRezervacije(podaci);
+        let reservations = podaci;
+        if (filtri.status === 'zavrsene') {
+          reservations = podaci.filter((r) => isBefore(new Date(r.end_date), new Date()) && r.status !== 'otkazana');
+        } else if (filtri.status === 'potvrdena') {
+          reservations = podaci.filter((r) => r.end_date >= format(new Date(), 'yyyy-MM-dd'));
+        }
+        setRezervacije(reservations);
         setError('');
         setLoading(false);
       })
@@ -75,7 +86,8 @@ export default function AdminRezervacije() {
     <main className='pregled'>
       <PublicHeader />
       <div className='container py-5'>
-        <h1 className='mb-4'>Rezervacije</h1>
+        <h1 className='mb-4 mt-0'>Rezervacije</h1>
+        {spremljenoStatus.length === 2 && <Alert alertText={(spremljenoStatus[1] === true ? 'Izmjene su pohranjene. Klijent je obaviješten e-poštom.' : (spremljenoStatus[1] === false ? 'Izmjene su pohranjene, ali klijentu nije poslana e-pošta.' : 'Nema promjena.'))} alertType={spremljenoStatus[1] === true ? 'success' : (spremljenoStatus[1] === false ? 'danger' : 'primary')} onClose={() => {setSpremljenoStatus([])}} />}
         <form onSubmit={filtriraj} className='bg-white p-4 rounded-4 shadow-lg mb-4'>
           <div className='row g-3 align-items-end'>
             <div className='col-md'>
@@ -85,16 +97,19 @@ export default function AdminRezervacije() {
               >
                 Status
               </label>
-              <select
-                id='filter-status'
-                className='form-select'
-                value={forma.status}
-                onChange={(e) => promijeni('status', e.target.value)}
-              >
-                <option value='potvrdena'>Potvrđene</option>
-                <option value='otkazana'>Otkazane</option>
-                <option value='sve'>Sve</option>
-              </select>
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <select
+                  id='filter-status'
+                  className='form-select border-0 bg-transparent shadow-none'
+                  value={forma.status}
+                  onChange={(e) => promijeni('status', e.target.value)}
+                >
+                  <option value='potvrdena'>Potvrđene</option>
+                  <option value='otkazana'>Otkazane</option>
+                  <option value="zavrsene">Završene</option>
+                  <option value='sve'>Sve</option>
+                </select>
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -103,13 +118,15 @@ export default function AdminRezervacije() {
               >
                 Datum od
               </label>
-              <input
-                id='filter-od'
-                type='date'
-                className='form-control'
-                value={forma.od}
-                onChange={(e) => promijeni('od', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-od'
+                  type='date'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  value={forma.od}
+                  onChange={(e) => promijeni('od', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -118,14 +135,16 @@ export default function AdminRezervacije() {
               >
                 Datum do
               </label>
-              <input
-                id='filter-do'
-                type='date'
-                className='form-control'
-                value={forma.do}
-                min={forma.od || undefined}
-                onChange={(e) => promijeni('do', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-do'
+                  type='date'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  value={forma.do}
+                  min={forma.od || undefined}
+                  onChange={(e) => promijeni('do', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md'>
               <label
@@ -134,14 +153,16 @@ export default function AdminRezervacije() {
               >
                 Klijent
               </label>
-              <input
-                id='filter-pretraga'
-                type='text'
-                className='form-control'
-                placeholder='Ime, prezime ili e-pošta'
-                value={forma.pretraga}
-                onChange={(e) => promijeni('pretraga', e.target.value)}
-              />
+              <div className='input-group border rounded-3 p-1 bg-light'>
+                <input
+                  id='filter-pretraga'
+                  type='text'
+                  className='form-control border-0 bg-transparent shadow-none'
+                  placeholder='Ime, prezime ili e-pošta'
+                  value={forma.pretraga}
+                  onChange={(e) => promijeni('pretraga', e.target.value)}
+                />
+              </div>
             </div>
             <div className='col-md-auto'>
               <button type='submit' className='btn pregled-btn w-100 py-2 px-4'>
@@ -157,7 +178,7 @@ export default function AdminRezervacije() {
         )}
         {!loading && rezervacije.length > 0 && (
           <div className='table-responsive'>
-            <table className='table table-hover align-middle text-start'>
+            <table className='table table-hover align-middle text-start border-0'>
               <thead>
                 <tr>
                   <th>Broj</th>
@@ -178,7 +199,7 @@ export default function AdminRezervacije() {
                     <td>{imeKlijenta(rezervacija)}</td>
                     <td>{rezervacija.ship_name}</td>
                     <td>{datum(rezervacija.start_date) + ' - ' + datum(rezervacija.end_date)}</td>
-                    <td>{STATUSI[rezervacija.status] || rezervacija.status}</td>
+                    <td>{rezervacija.status === 'potvrdena' && isBefore(new Date(rezervacija.end_date), new Date()) ? <span class="badge bg-secondary">Završena</span> : <span class={`badge bg-${rezervacija.status === 'potvrdena' ? 'success' : 'danger'}`}>{STATUSI[rezervacija.status] || rezervacija.status}</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -191,7 +212,12 @@ export default function AdminRezervacije() {
         rezervacija={odabrana}
         otvoren={odabrana !== null}
         onZatvori={() => setOdabrana(null)}
+        onUredi={() => {setEditReservation(odabrana); setOdabrana(null);}}
+        //onOtkazi trenutno miče prozor DetaljiRezervacije, kad 
+        //Ana napravi OtkazRezervacije urediti što radi onOtkazi
+        onOtkazi={() => setEditReservation(false)} 
       />
+      {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
     </main>
   );
 }

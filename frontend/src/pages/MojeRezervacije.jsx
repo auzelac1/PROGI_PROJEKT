@@ -113,7 +113,7 @@ export default function MojeRezervacije() {
       <PublicHeader />
 
       <div className="container py-5">
-        <h1 className="mb-4">Moje rezervacije</h1>
+        <h1 className="mb-4 mt-0">Moje rezervacije</h1>
 
         {poruka && (
           <div className={`alert alert-${poruka.tip} alert-dismissible`} role="status">

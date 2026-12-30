@@ -31,7 +31,7 @@ function firstAvailable(disabledDates) {
     return false;
 }
 
-function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDate, setEndDate, iskljuciRezervaciju = -1}) {
+function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDate, setEndDate, iskljuciRezervaciju = -1, pocetniOd, pocetniDo, pocetniBrOsoba}) {
     const {loggedUser, setLoggedUser} = useProfileContext();
     let phoneInput = true;
     if (loggedUser.telefon || Number(iskljuciRezervaciju) !== -1) {
@@ -64,17 +64,13 @@ function OdabirTermina({idBrod, kapacitet, onError, setValidateForm, setStartDat
                 let reservationDateTo = null;
                 let reservationNumOfPeople = null;
                 if (Number(iskljuciRezervaciju) !== -1) {
-                    let reservations = await getAllReservations({status: 'potvrdena'});
-                    let reservation = reservations.find(res => res.reservation_id === Number(iskljuciRezervaciju));
-                    if (reservation) {
-                        reservationDateFrom = reservation.start_date;
-                        reservationDateTo = reservation.end_date;
-                        reservationNumOfPeople = reservation.num_of_people;
+                    reservationDateFrom = pocetniOd;
+                    reservationDateTo = pocetniDo;
+                    reservationNumOfPeople = pocetniBrOsoba;
 
-                        setDateFrom(reservation.start_date);
-                        setDateTo(reservation.end_date);
-                        setPassengers(reservation.num_of_people);
-                    }
+                    setDateFrom(pocetniOd);
+                    setDateTo(pocetniDo);
+                    setPassengers(pocetniBrOsoba);
                 }
 
                 const dates = await getBusyDates(idBrod, Number(iskljuciRezervaciju));

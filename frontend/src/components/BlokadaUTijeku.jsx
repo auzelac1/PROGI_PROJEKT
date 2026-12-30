@@ -46,7 +46,7 @@ export default function BlokadaUTijeku({ blokada, samoPoruka = false, radi = fal
               ? 'Vaša blokada termina je istekla.'
               : `Imate rezervaciju u tijeku (${blokada.ship_name}, ${termin}, preostalo ${oblik(preostalo)}). Dovršite je ili odustanite od nje u Mojim rezervacijama.`}
           </p>
-          <Link to="/my-reservations" className="btn pregled-btn">Moje rezervacije</Link>
+          <Link to="/my-reservations" className="btn pregled-btn mt-2">Moje rezervacije</Link>
         </>
       ) : (
         <>

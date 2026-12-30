@@ -7,8 +7,14 @@ import { addDays, format, isSameDay } from "date-fns";
 import Ucitavanje from "../components/Ucitavanje";
 import { getSchedule } from "../services/scheduleServices";
 import { hr } from 'date-fns/locale';
+import DetaljiRezervacije from "../components/DetaljiRezervacije";
+import { useProfileContext } from "../contexts/ProfileContext";
+import UrediRezervaciju from "../components/UrediRezervaciju";
+import Alert from "../components/Alert";
 
 function Raspored() {
+
+    const {loggedUser} = useProfileContext();
 
     const [dateFrom, setDateFrom] = useState(format(new Date(), 'yyyy-MM-dd'));
     // Logičnije mi je da se prikazuju preuzimanja i povratci samo
@@ -22,6 +28,9 @@ function Raspored() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
 
+    const [showReservation, setShowReservation] = useState(false);
+    const [editReservation, setEditReservation] = useState(false);
+
     useEffect(() => {
         getPorts().then((ports) => {
             setPorts(ports);
@@ -32,6 +41,8 @@ function Raspored() {
     const [povratci, setPovratci] = useState([]);
     const [preostalaPreuzimanja, setPreostalaPreuzimanja] = useState([]);
     const [preostaliPovratci, setPreostaliPovratci] = useState([]);
+
+    const [spremljenoStatus, setSpremljenoStatus] = useState([]);
 
     useEffect(() => {
         /*
@@ -82,6 +93,7 @@ function Raspored() {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h1 className="my-0">Raspored preuzimanja i povrata</h1>
             </div>
+            {spremljenoStatus.length === 2 && <Alert alertText={(spremljenoStatus[1] === true ? 'Izmjene su pohranjene. Klijent je obaviješten e-poštom.' : (spremljenoStatus[1] === false ? 'Izmjene su pohranjene, ali klijentu nije poslana e-pošta.' : 'Nema promjena.'))} alertType={spremljenoStatus[1] === true ? 'success' : (spremljenoStatus[1] === false ? 'danger' : 'primary')} onClose={() => {setSpremljenoStatus([])}} />}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
                     <form onSubmit={handleFilter}>
@@ -139,11 +151,11 @@ function Raspored() {
             {loading && <Ucitavanje />}
             {error && <div className="text-danger">Trenutno ne možemo dohvatiti preuzimanja i povratke za odabrano razdoblje.</div>}
             {!loading && !error && <div className="row">
-                <div className="col-md-6">
+                <div className="col-md-6 mb-2 mb-md-0">
                     <h3 className="h3">Preuzimanja</h3>
                     {preostalaPreuzimanja.length === 0 && preuzimanja.length !== 0 && <div>Sva su plovila preuzeta.</div>}
                     {preostalaPreuzimanja.map((rezervacija) => (
-                        <div className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => console.log(`Otvaraju se DetaljiRezervacije za rezervaciju #${rezervacija.reservation_id}`)}>
+                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)} style={{ cursor: 'pointer' }}>
                             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                 <h3 className="h4 mb-0">
                                     {format(new Date(rezervacija.start_date), "EEEE", { locale: hr })}, {format(new Date(rezervacija.start_date), 'd. M. yyyy.')}
@@ -174,7 +186,7 @@ function Raspored() {
                     <h3 className="h3">Povratci</h3>
                     {preostaliPovratci.length === 0 && povratci.length !== 0 && <div>Sva su plovila vraćena.</div>}
                     {preostaliPovratci.map((rezervacija) => (
-                        <div className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => console.log(`Otvaraju se DetaljiRezervacije za rezervaciju #${rezervacija.reservation_id}`)}>
+                        <div key={rezervacija.reservation_id} className="border rounded-3 bg-white shadow-sm p-3 mb-3" onClick={() => setShowReservation(rezervacija)} style={{ cursor: 'pointer' }}>
                             <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
                                 <h3 className="h4 mb-0">
                                     {format(new Date(rezervacija.end_date), "EEEE", { locale: hr })}, {format(new Date(rezervacija.end_date), 'd. M. yyyy.')}
@@ -203,6 +215,10 @@ function Raspored() {
                 </div>
             </div>}
         </div>
+        {/* onOtkazi trenutno miče prozor DetaljiRezervacije, kad 
+            Ana napravi OtkazRezervacije urediti što radi onOtkazi  */}
+        {showReservation && <DetaljiRezervacije rezervacija={showReservation} otvoren={showReservation} onZatvori={() => setShowReservation(false)} samoPregled={loggedUser.uloga === 'admin' ? false : true} onUredi={() => {setEditReservation(showReservation); setShowReservation(false);}} onOtkazi={() => setShowReservation(false)} />} 
+        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
         <PublicFooter/>
     </main>
   );

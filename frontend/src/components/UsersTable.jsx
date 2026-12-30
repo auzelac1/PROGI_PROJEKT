@@ -38,31 +38,63 @@ function UsersTable() {
     });
 
     return (
-        <div className="container poppins">
+        <>
             {error && <Alert alertText={error} alertType="danger" onClose={() => {setError("")}}/>}
             {success && <Alert alertText={success} alertType="success" onClose={() => {setSuccess("")}}/>}
-            <div className="row user-search">
-                <div className="col-md-3 col-6">
-                    <input type="text" className="form-control fw-bold" name='NameFamilyNameSearch' placeholder='Pretraži po nazivu' onChange={(e) => setSearchName(e.target.value)}/>
-                </div>
-                <div className="col-md-3 col-6">
-                    <input type="text" className="form-control fw-bold" name='emailSearch' placeholder='Pretraži po emailu' onChange={(e) => setSearchEmail(e.target.value)}/>
-                </div>
-                <div className="col-md-3 col-6">
-                    <input type="text" className="form-control fw-bold" name='phoneSearch' placeholder='Pretraži po telefonu' onChange={(e) => setSearchPhone(e.target.value)}/>
-                </div>
-                <div className="col-md-3 col-6">
-                    <select name="roleSearch" className='form-control fw-bold' onChange={(e) => setSearchRole(e.target.value)}>
-                        <option value="" defaultChecked>Pretraži po ulozi</option>
-                        <option value="klijent">Klijent</option>
-                        <option value="admin">Administrator</option>
-                        <option value="djelatnik">Djelatnik</option>
-                        <option value="voditelj">Voditelj</option>
-                    </select>
+            <div className="mb-4">
+                <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
+                    <div className="row g-3 align-items-end">
+                        <div className="col-md">
+                            <label className="form-label small text-muted fw-bold text-start d-block mb-1">Klijent</label>
+                            <div className="input-group border rounded-3 p-1 bg-light">
+                                <input type="text" className="form-control border-0 bg-transparent shadow-none"
+                                    value={searchName}
+                                    onChange={(e) => setSearchName(e.target.value)}
+                                    placeholder='Pretraži po nazivu'
+                                />
+                            </div>
+                        </div>
+                        <div className="col-md">
+                            <label className="form-label small text-muted fw-bold text-start d-block mb-1">E-Mail</label>
+                            <div className="input-group border rounded-3 p-1 bg-light">
+                                <input type="text" className="form-control border-0 bg-transparent shadow-none"
+                                    value={searchEmail}
+                                    onChange={(e) => setSearchEmail(e.target.value)}
+                                    placeholder='Pretraži po emailu'
+                                />
+                            </div>
+                        </div>
+                        <div className="col-md">
+                            <label className="form-label small text-muted fw-bold text-start d-block mb-1">Telefon</label>
+                            <div className="input-group border rounded-3 p-1 bg-light">
+                                <input type="text" className="form-control border-0 bg-transparent shadow-none"
+                                    value={searchPhone}
+                                    onChange={(e) => setSearchPhone(e.target.value)}
+                                    placeholder='Pretraži po telefonu'
+                                />
+                            </div>
+                        </div>
+                        <div className="col-md">
+                            <label className="form-label small text-muted fw-bold text-start d-block mb-1">Uloga</label>
+                            <div className="input-group border rounded-3 p-1 bg-light">
+                                <select
+                                    className="form-select border-0 bg-transparent shadow-none"
+                                    value={searchRole}
+                                    onChange={(e) => setSearchRole(e.target.value)}
+                                >
+                                    <option value="" defaultChecked>Pretraži po ulozi</option>
+                                    <option value="klijent">Klijent</option>
+                                    <option value="admin">Administrator</option>
+                                    <option value="djelatnik">Djelatnik</option>
+                                    <option value="voditelj">Voditelj</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div className="table-responsive">
-                <table className="table table-striped">
+                <table className="table border-0">
                     <thead>
                         <tr>
                             <th>Ime</th>
@@ -70,7 +102,7 @@ function UsersTable() {
                             <th>Email</th>
                             <th>Telefon</th>
                             <th>Uloga</th>
-                            <th>Akcije</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -85,14 +117,14 @@ function UsersTable() {
                                 <td>{user.uloga}</td>
                                 {user.uuid !== loggedUser.uuid ?
                                 <td>
-                                    <button onClick={() => setActiveUser(user)} className="button-tertiary button-tertiary-primary" data-bs-toggle="modal" data-bs-target="#EditUserModal">
+                                    <button onClick={() => setActiveUser(user)} className="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#EditUserModal">
                                         Uredi
                                     </button>
                                 </td> : <td></td>}
                             </tr>
                         ))}
 
-                        {filteredUsers.length === 0 && (
+                        {filteredUsers.length === 0 && !loading && (
                             <tr>
                                 <td colSpan="6" className="text-center">
                                     Nema pronađenih korisnika.
@@ -103,7 +135,7 @@ function UsersTable() {
                 </table>
             </div>
             <EditUserModal activeUser={activeUser} />
-        </div>
+        </>
     )
 
 }

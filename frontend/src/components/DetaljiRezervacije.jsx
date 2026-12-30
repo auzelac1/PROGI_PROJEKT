@@ -3,6 +3,8 @@ import PregledModal from './PregledModal';
 import { datum, vrijeme } from '../utils/datumi';
 import { eur } from '../utils/format';
 
+import { isBefore } from 'date-fns';
+
 const STATUSI = {
   potvrdena: 'Potvrđena',
   otkazana: 'Otkazana'
@@ -50,7 +52,7 @@ export default function DetaljiRezervacije({
         </div>
         <div>
           <dt>Status</dt>
-          <dd>{STATUSI[rezervacija.status] || rezervacija.status}</dd>
+          <dd>{rezervacija.status === 'potvrdena' && isBefore(new Date(rezervacija.end_date), new Date()) ? 'Završena' : (STATUSI[rezervacija.status] || rezervacija.status)}</dd>
         </div>
         <div>
           <dt>Klijent</dt>

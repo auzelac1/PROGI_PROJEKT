@@ -20,11 +20,13 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
     const [capacity, setCapacity] = useState(0);
     const [validateForm, setValidateForm] = useState(null);
     const [boat, setBoat] = useState([]);
-    const [odabraneUsluge, setOdabraneUsluge] = useState(rezervacija.services.map((el) => el[0]));
+    const [odabraneUsluge, setOdabraneUsluge] = useState(rezervacija.services?.map((el) => el[0]) ?? []);
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(rezervacija.start_date);
     const [endDate, setEndDate] = useState(rezervacija.end_date);
     const [brojDana, setBrojDana] = useState(differenceInCalendarDays(parseISO(rezervacija.end_date), parseISO(rezervacija.start_date)) + 1)
+
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
 
@@ -45,10 +47,12 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
     }, []);
 
     useEffect(() => {
-        if (new Date(startDate) < new Date(endDate)) {
-            setBrojDana(differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1);
-        } else {
-            setBrojDana(0);
+        if (startDate != null && endDate != null) {
+            if (startDate <= endDate) {
+              setBrojDana(differenceInCalendarDays(parseISO(endDate), parseISO(startDate)) + 1);
+          } else {
+              setBrojDana(0);
+          }
         }
     }, [startDate, endDate]);
   
@@ -65,11 +69,19 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
             "num_of_people": validno.brojOsoba,
             "services": odabraneUsluge
         }
+        setSaving(true);
         alterReservation(novaRezervacija).then((response) => {
-            onSpremljeno(response[0], response[1]);
-        }).catch(() => {
-            setError('Dogodila se pogreška prilikom izmjene rezervacije.');
-        })
+            onSpremljeno([response[0], response[1]]);
+        }).catch((e) => {
+            if (e.response?.status === 400) {
+                //Do ovdje nikad ne bi trebalo doći jer se
+                //već obavlja provjera ispravnosti podataka
+                //prije poziva backenda.             
+                setError(e);
+            } else {
+                setError('Dogodila se pogreška prilikom izmjene rezervacije.');
+            }
+        }).finally(() => {setSaving(false);})
     }
 
   return (
@@ -102,7 +114,7 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
             </div>
             <div className="modal-body">
                 {error && <Alert alertType={'danger'} alertText={error} />}
-                <OdabirTermina idBrod={rezervacija.ship_id} kapacitet={capacity} onError={setError} setStartDate={setStartDate} setEndDate={setEndDate} setValidateForm={setValidateForm} iskljuciRezervaciju={rezervacija.reservation_id} />
+                <OdabirTermina idBrod={rezervacija.ship_id} kapacitet={capacity} onError={setError} setStartDate={setStartDate} setEndDate={setEndDate} setValidateForm={setValidateForm} iskljuciRezervaciju={rezervacija.reservation_id} pocetniOd={rezervacija.start_date} pocetniDo={rezervacija.end_date} pocetniBrOsoba={rezervacija.num_of_people}/>
                 <div className="py-2"></div>
                 <OdabirUsluga usluge={!loading ? boat.services : []} cijenaDan={!loading ? boat.basics.cijena_dan : 0} brojDana={brojDana} idRezervacije={rezervacija.reservation_id} onPromjena={setOdabraneUsluge} pocetniOdabir={odabraneUsluge} />
                 <button
@@ -110,8 +122,9 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
                     className="btn pregled-btn w-100 mt-3 py-2 px-4 d-flex align-items-center justify-content-center"
                     style={{ height: '48px', fontSize: '1.05rem' }}
                     onClick={handleEditReservation}
+                    disabled={saving}
                     >
-                    Potvrdi izmjene
+                    {saving ? 'Spremanje...' : 'Potvrdi izmjene'}
                 </button>
             </div>
           </div>
