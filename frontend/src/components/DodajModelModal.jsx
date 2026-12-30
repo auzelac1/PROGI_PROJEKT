@@ -25,9 +25,22 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
   const [modelServices, setModelServices] = useState([]);
 
   const [categories, setCategories] = useState([]);
+  
+  function resetFields() {
+    setType('');
+    setCategory('');
+    setManufacturer('');
+    setModel('');
+    setNoOfPeople('');
+    setCabins('');
+    setBeds('');
+    setModelEquipment([]);
+    setModelServices([]);
+  }
 
   useEffect(() => {
         if (!show) return undefined;
+        resetFields();
         getCategories().then((res) => setCategories(res)).catch((e) => {});
     }, [show]);
 
@@ -54,6 +67,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
             equipment: modelEquipment
         }
         onAdd(noviModel);
+        resetFields();
     }
   }
 
@@ -67,7 +81,7 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
                 setServicesList(servRes);
             })
             .catch(() => {});
-    }, []);
+    }, [show]);
 
   if (!show) return null;
 

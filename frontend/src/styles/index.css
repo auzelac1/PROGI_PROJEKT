@@ -733,5 +733,10 @@ body:has(.pregled) {
   background: var(--pr-navy);
 }
 
+.form-check-input:checked {
+  background-color: #12808F;
+  border-color: #12808F;
+}
+
 
 

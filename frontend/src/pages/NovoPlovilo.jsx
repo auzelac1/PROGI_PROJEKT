@@ -9,13 +9,14 @@ import Alert from "../components/Alert";
 import { useNavigate } from 'react-router-dom';
 import DodajModelModal from "../components/DodajModelModal";
 import { createBoat } from "../services/adminFleetServices";
+import PregledModal from "../components/PregledModal";
 
 function NovoPlovilo() {
 
     const [model, setModel] = useState('');
     const [name, setName] = useState('');
     const [year, setYear] = useState('');
-    const [active, setActive] = useState(false);
+    const [active, setActive] = useState(true);
     const [port, setPort] = useState('');
     const [price, setPrice] = useState('');
     const [checkin, setCheckIn] = useState('');
@@ -49,6 +50,35 @@ function NovoPlovilo() {
 
     const [addingBoat, setAddingBoat] = useState(false);
 
+    const [timeError, setTimeError] = useState(false);
+    const [priceError, setPriceError] = useState(false);
+    const [yearError, setYearError] = useState(false);
+
+    const [showModelInfo, setShowModelInfo] = useState(false);
+
+    function validateForm() {
+        setTimeError(false);
+        setPriceError(false);
+        setYearError(false);
+        let valid = true;
+        if (checkin >= checkout) {
+            setTimeError('Vrijeme preuzimanja mora biti poslije vremena povratka.');
+            valid = false;
+        }
+        if (checkin < "06:00" || checkin > "18:00" || checkout > "22:00" || checkout < "10:00") {
+            setTimeError('Vrijeme preuzimanja mora biti između 6:00 i 18:00, a vrijeme povratka između 10:00 i 22:00.');
+        }
+        if (year < 1950 || year > new Date().getFullYear() + 1) {
+            setYearError(`Godina proizvodnje mora barem biti 1950., a najviše ${new Date().getFullYear() + 1}.`)
+        }
+        if (price < 0) {
+            setPriceError('Najniža cijena je 0 €.');
+            valid = false
+        }
+
+        return valid
+    }
+
     async function handleAddBoat(e) {
         e.preventDefault();
         if (!model || !name.trim() || !year || !port || !price || !checkin || !checkout || images.length === 0) {
@@ -56,9 +86,11 @@ function NovoPlovilo() {
             setError((attempt) => attempt + 1);
         } else {
 
+            if (!validateForm()) return; 
+
             let newBoat;
 
-            if (newModel === null) {
+            if (model !== -1) {
                 newBoat = {
                     id_model: model,
                     naziv: name.trim(),
@@ -107,13 +139,15 @@ function NovoPlovilo() {
         setNewModel(addedModel);
         let selectedNewModel = {
             id_model: -1,
-            proizvodjac: addedModel.proizvodjac,
-            model: addedModel.model
+            ...addedModel
         }
         setModels((prevModels) => [...prevModels.filter((model) => model.id_model !== -1), selectedNewModel]);
         setModel(-1);
+        setShowModelInfo(false);
         setShowModal(false);
     }
+
+    const selectedModel = models.find((m) => Number(m.id_model) === Number(model)) || newModel;
 
   return (
     <main className="pregled">
@@ -125,16 +159,16 @@ function NovoPlovilo() {
             {error > 0 && <Alert key={error} focusOnMount alertType={"danger"} alertText={errorMsg} onClose={() => setError(0)}/>}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
-                    <form onSubmit={handleAddBoat}>
+                    <form onSubmit={handleAddBoat} noValidate>
                         <div className="row g-3">
                             <div className="col-md-5">
-                                <label className="form-label small text-muted fw-bold text-start d-block mb-1">Model</label>
+                                <label className="form-label small text-muted fw-bold text-start d-block mb-1">Model <button className="border-0 bg-white small text-muted fw-bold" type="button" onClick={() => setShowModelInfo(true)}>(klikni za tehničke podatke modela)</button></label>
                                 <div className="d-md-flex align-items-center gap-2">
                                     <div className="input-group border rounded-3 p-1 bg-light">
                                         <select
                                             className="form-select border-0 bg-transparent shadow-none px-1"
                                             value={model}
-                                            onChange={(e) => setModel(e.target.value)}
+                                            onChange={(e) => {setModel(e.target.value); setShowModelInfo(false);}}
                                             disabled={addingBoat}
                                         >
                                             <option value="">Odaberite model</option>
@@ -163,18 +197,21 @@ function NovoPlovilo() {
                             </div>
                             <div className="col-md-3">
                                 <label className="form-label small text-muted fw-bold text-start d-block mb-1">Godina proizvodnje</label>
-                                <div className="input-group border rounded-3 p-1 bg-light">
+                                <div className={`input-group border rounded-3 p-1 bg-light ${yearError ? 'is-invalid' : ''}`}>
                                     <input
                                         type="number"
                                         min="1900"
                                         max={new Date().getFullYear() + 1}
-                                        className="form-control border-0 bg-transparent shadow-none px-1"
+                                        className={`form-control border-0 bg-transparent shadow-none px-1 ${yearError ? 'is-invalid' : ''}`}
                                         placeholder="Unesite godinu proizvodnje"
                                         value={year}
                                         onChange={(e) => setYear(e.target.value)}
                                         disabled={addingBoat}
                                     />
                                 </div>
+                                {yearError && <div className="invalid-feedback">
+                                    {yearError}
+                                </div>}
                             </div>
                             <div className="col-md-1">
                                 <label className="form-label small text-muted fw-bold text-start d-block mb-1">Aktivan</label>
@@ -208,41 +245,47 @@ function NovoPlovilo() {
                             </div>
                             <div className="col-md-3">
                                 <label className="form-label small text-muted fw-bold text-start d-block mb-1">Cijena po danu (€)</label>
-                                <div className="input-group border rounded-3 p-1 bg-light">
+                                <div className={`input-group border rounded-3 p-1 bg-light ${priceError ? 'is-invalid' : ''}`}>
                                     <input
                                         type="number"
                                         min="0"
                                         step="10"
-                                        className="form-control border-0 bg-transparent shadow-none px-1"
+                                        className={`form-control border-0 bg-transparent shadow-none px-1 ${priceError ? 'is-invalid' : ''}`}
                                         placeholder="Unesite cijenu po danu"
                                         value={price}
                                         onChange={(e) => setPrice(e.target.value)}
                                         disabled={addingBoat}
                                     />
                                 </div>
+                                {priceError && <div className="invalid-feedback">
+                                    {priceError}
+                                </div>}
                             </div>
                             <div className="col-md-3">
                                 <label className="form-label small text-muted fw-bold text-start d-block mb-1">Vrijeme preuzimanja</label>
-                                <div className="input-group border rounded-3 p-1 bg-light">
+                                <div className={`input-group border rounded-3 p-1 bg-light ${timeError ? 'is-invalid' : ''}`}>
                                     <input
                                         type="time"
                                         min="06:00"
                                         max="18:00"
-                                        className="form-control border-0 bg-transparent shadow-none px-1"
+                                        className={`form-control border-0 bg-transparent shadow-none px-1 ${timeError ? 'is-invalid' : ''}`}
                                         value={checkin}
                                         onChange={(e) => setCheckIn(e.target.value)}
                                         disabled={addingBoat}
                                     />
                                 </div>
+                                {timeError && <div className="invalid-feedback">
+                                    {timeError}
+                                </div>}
                             </div>
                             <div className="col-md-3">
                                 <label className="form-label small text-muted fw-bold text-start d-block mb-1">Vrijeme povratka</label>
-                                <div className="input-group border rounded-3 p-1 bg-light">
+                                <div className={`input-group border rounded-3 p-1 bg-light ${timeError ? 'is-invalid' : ''}`}>
                                     <input
                                         type="time"
                                         min="10:00"
                                         max="22:00"
-                                        className="form-control border-0 bg-transparent shadow-none px-1"
+                                        className={`form-control border-0 bg-transparent shadow-none px-1 ${timeError ? 'is-invalid' : ''}`}
                                         value={checkout}
                                         onChange={(e) => setCheckOut(e.target.value)}
                                         disabled={addingBoat}
@@ -268,6 +311,46 @@ function NovoPlovilo() {
             </div>
         </div>
         <DodajModelModal show={showModal} onClose={() => setShowModal(false)} onAdd={(addedModel) => selectNewModel(addedModel)}/>
+        {selectedModel && model !== '' && <PregledModal show={showModelInfo} velik onClose={() => setShowModelInfo(false)} naslov={`${selectedModel.proizvodjac} ${selectedModel.model}`}>
+            <dl className='specs mb-0 text-start'>
+            <div>
+                <dt>Tip</dt>
+                <dd>{selectedModel.tip}</dd>
+            </div>
+            <div>
+                <dt>Kategorija</dt>
+                <dd>{selectedModel.kategorija}</dd>
+            </div>
+            <div>
+                <dt>Proizvođač</dt>
+                <dd>{selectedModel.proizvodjac}</dd>
+            </div>
+            <div>
+                <dt>Model</dt>
+                <dd>{selectedModel.model}</dd>
+            </div>
+            <div>
+                <dt>Kapacitet</dt>
+                <dd>{selectedModel.kapacitet}</dd>
+            </div>
+            <div>
+                <dt>Broj kabina</dt>
+                <dd>{selectedModel.broj_kabina}</dd>
+            </div>
+            <div>
+                <dt>Broj ležajeva</dt>
+                <dd>{selectedModel.broj_lezajeva}</dd>
+            </div>
+            <div>
+                <dt>Oprema</dt>
+                <dd>{selectedModel.equipment.map((e) => e.naziv).join(', ') || '-'}</dd>
+            </div>
+            <div>
+                <dt>Usluge</dt>
+                <dd>{selectedModel.services.map((s) => `${s.naziv} (${s.cijena} €)`).join(', ') || '-'}</dd>
+            </div>
+            </dl>
+        </PregledModal>}
         <PublicFooter/>
     </main>
   );

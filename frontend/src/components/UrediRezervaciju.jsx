@@ -77,10 +77,21 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
                 //Do ovdje nikad ne bi trebalo doći jer se
                 //već obavlja provjera ispravnosti podataka
                 //prije poziva backenda.             
-                setError(e);
+                setError(e.response.data.detail);
             } else {
-                setError('Dogodila se pogreška prilikom izmjene rezervacije.');
-            }
+              const errorMessages = {
+                  unavailable: 'Termin je zauzet.',
+                  capacity_exceeded: 'Premašen je kapacitet plovila.',
+                  invalid_service: 'Odabrana usluga nije dostupna.',
+                  not_editable: 'Rezervaciju nije moguće urediti.',
+                  not_found: 'Rezervacija nije pronađena.'
+              };
+
+              setError(
+                  errorMessages[e.response?.data?.detail] ||
+                  'Dogodila se pogreška prilikom izmjene rezervacije.'
+              );
+          }
         }).finally(() => {setSaving(false);})
     }
 
