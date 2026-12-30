@@ -53,6 +53,26 @@ export async function changePhoneNumber(uuid, phone, ime, prezime) {
     return await response.json();
 }
 
+export async function changeTestEmail(email) {
+    const response = await fetch(`${API_URL}/auth/test-email`, { 
+        method: 'PATCH', 
+        headers: { 
+            'Content-Type': 'application/json', 
+            'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`, 
+        },
+        body: JSON.stringify({ email }),
+    });
+    
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(typeof data.detail === 'string'
+            ? data.detail : 'Unesite valjanu email adresu.');
+    }
+
+    return data;
+}
+
 export async function logout() {
     // JWT odjava je lokalna; backend nema rutu za odjavu.
     localStorage.removeItem('jwt_token');

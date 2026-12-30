@@ -1,6 +1,7 @@
 import { useState } from "react";
 import PhoneNumberModal from "./PhoneNumberModal"
 import Alert from "./Alert";
+import TestEmailForm from "./TestEmailForm";
 import { useProfileContext } from "../contexts/ProfileContext";
 
 function ProfileInfo({user}) {
@@ -75,6 +76,7 @@ function ProfileInfo({user}) {
                                     </svg>
                                     Uredi profil
                                 </button>
+                                {user.uuid?.startsWith('internal-test:') && <TestEmailForm user={user} />} 
                             </div>
                         </div>
                     </div>
