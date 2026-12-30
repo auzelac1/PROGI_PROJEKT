@@ -9,7 +9,7 @@ function popisRezervacija(err) {
   return d.rezervacije || (d.detail && d.detail.rezervacije) || null;
 }
 
-export default function useOtkazTok(naslovPotvrde, onZavrseno) {
+export default function useOtkazTok(naslovPotvrde, onZavrseno, onRezultatZatvoren) {
   const poziv = useRef(null);
   const razlogRef = useRef('');
   const [radi, setRadi] = useState(false);
@@ -72,7 +72,10 @@ export default function useOtkazTok(naslovPotvrde, onZavrseno) {
           otkazano={rezultat.otkazano}
           neposlano={rezultat.neposlano}
           razlog={rezultat.razlog}
-          onZatvori={() => setRezultat(null)}
+          onZatvori={() => {
+            setRezultat(null);
+            if (onRezultatZatvoren) onRezultatZatvoren();
+          }}
         />
       )}
     </>

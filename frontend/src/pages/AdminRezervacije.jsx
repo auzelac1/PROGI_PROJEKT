@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import Alert from '../components/Alert';
 import DetaljiRezervacije from '../components/DetaljiRezervacije';
+import OtkazRezervacije from '../components/OtkazRezervacije';
 import PublicFooter from '../components/PublicFooter';
 import PublicHeader from '../components/PublicHeader';
 import Ucitavanje from '../components/Ucitavanje';
@@ -35,6 +36,8 @@ export default function AdminRezervacije() {
   const [odabrana, setOdabrana] = useState(null);
 
   const [editReservation, setEditReservation] = useState(false);
+  const [otkazivanje, setOtkazivanje] = useState(false);
+  const [osvjezi, setOsvjezi] = useState(0);
   const [spremljenoStatus, setSpremljenoStatus] = useState([]);
 
   useEffect(() => {
@@ -66,7 +69,7 @@ export default function AdminRezervacije() {
     return () => {
       otkazano = true;
     };
-  }, [filtri]);
+  }, [filtri, osvjezi]);
 
   const promijeni = (polje, vrijednost) => {
     setForma((prethodna) => ({ ...prethodna, [polje]: vrijednost }));
@@ -213,11 +216,16 @@ export default function AdminRezervacije() {
         otvoren={odabrana !== null}
         onZatvori={() => setOdabrana(null)}
         onUredi={() => {setEditReservation(odabrana); setOdabrana(null);}}
-        //onOtkazi trenutno miče prozor DetaljiRezervacije, kad 
-        //Ana napravi OtkazRezervacije urediti što radi onOtkazi
-        onOtkazi={() => setEditReservation(false)} 
+        onOtkazi={() => {setOtkazivanje(odabrana); setOdabrana(null);}}
       />
       {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
+      {otkazivanje && (
+        <OtkazRezervacije
+          rezervacija={otkazivanje}
+          onZavrseno={() => setOsvjezi((n) => n + 1)}
+          onZatvori={() => setOtkazivanje(false)}
+        />
+      )}
     </main>
   );
 }
