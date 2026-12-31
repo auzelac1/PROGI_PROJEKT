@@ -46,7 +46,7 @@ export const ProfileProvider = ({ children }) => {
                 }
             } catch (err) {
                 // Ako je token nevažeći ili istekao, očisti ga
-                if (error.response?.status === 401) {
+                if (err.response?.status === 401) {
                     localStorage.removeItem('jwt_token');
                     setLoggedUser(defaultUser);
                     navigate('/login?expired');
