@@ -1,4 +1,3 @@
-// Vlastiti (bez dodatnih biblioteka) sa Bootstrap klasama.
 import { useEffect, useRef, useState } from 'react';
 import Alert from './Alert';
 import OdabirTermina from './OdabirTermina';
@@ -25,12 +24,11 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
     const [loading, setLoading] = useState(true);
     const [startDate, setStartDate] = useState(rezervacija.start_date);
     const [endDate, setEndDate] = useState(rezervacija.end_date);
-    const [brojDana, setBrojDana] = useState(differenceInCalendarDays(parseISO(rezervacija.end_date), parseISO(rezervacija.start_date)) + 1)
+    const [brojDana, setBrojDana] = useState(differenceInCalendarDays(parseISO(rezervacija.end_date), parseISO(rezervacija.start_date)) + 1);
 
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-
         async function fetchData() {
             try {
                 const boat = await getBoat(rezervacija.ship_id);
@@ -39,13 +37,11 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
                 setLoading(false);
             } catch {
                 setError('Trenutno ne možemo pristupiti poslužitelju.');
-            } 
-
+            }
         }
 
         fetchData();
-
-    }, []);
+    }, [rezervacija.ship_id]);
 
     useEffect(() => {
         if (startDate != null && endDate != null) {
@@ -69,16 +65,17 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
             "end_date": validno.do,
             "num_of_people": validno.brojOsoba,
             "services": odabraneUsluge
-        }
+        };
         setSaving(true);
         alterReservation(novaRezervacija).then((response) => {
             onSpremljeno([response[0], response[1]]);
         }).catch((e) => {
-            if (e.response?.status === 400) {
+            const detail = e?.data?.detail;
+            if (e?.status === 400 && typeof detail === 'string') {
                 //Do ovdje nikad ne bi trebalo doći jer se
                 //već obavlja provjera ispravnosti podataka
-                //prije poziva backenda.             
-                setError(e.response.data.detail);
+                //prije poziva backenda.
+                setError(detail);
             } else {
               const errorMessages = {
                   unavailable: 'Termin je zauzet.',
@@ -89,11 +86,11 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
               };
 
               setError(
-                  errorMessages[e.response?.data?.detail] ||
+                  errorMessages[detail] ||
                   'Dogodila se pogreška prilikom izmjene rezervacije.'
               );
           }
-        }).finally(() => {setSaving(false);})
+        }).finally(() => {setSaving(false);});
     }
 
   return (
