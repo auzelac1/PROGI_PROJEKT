@@ -149,6 +149,10 @@ export default function Statistika() {
     setFiltri({ ...forma });
   };
 
+  const [monthAsc, setMonthAsc] = useState(0);
+  const [revenueAsc, setRevenueAsc] = useState(0);
+  const [reservationsAsc, setReservationsAsc] = useState(0);
+
   const podaci = rezultat ? rezultat.data : null;
   const mjeseci = podaci
     ? podaci.months.map((m) => ({
@@ -157,8 +161,28 @@ export default function Statistika() {
         oznaka: kratkiNaziv(m.month),
         prihod: Number(m.revenue),
         rezervacije: m.reservations,
+        otkazane: m.cancelled,
         buduci: jeBuduci(m.month)
-      }))
+      })).sort((a, b) => {
+        if (monthAsc === 1) {
+          return uMjesece(a.mjesec) - uMjesece(b.mjesec);
+        }
+
+        if (monthAsc === 2) {
+          return uMjesece(b.mjesec) - uMjesece(a.mjesec);
+        }
+
+        return 0;
+    }).sort((a, b) => {
+      if (revenueAsc === 1) return a.prihod - b.prihod;
+      if (revenueAsc === 2) return b.prihod - a.prihod;
+      return 0;
+    }).sort((a, b) => {
+      if (reservationsAsc === 1) return a.rezervacije - b.rezervacije;
+      if (reservationsAsc === 2) return b.rezervacije - a.rezervacije;
+      return 0;
+    })
+
     : [];
   const imaBuducih = mjeseci.some((m) => m.buduci);
   const buduceRazdoblje = uMjesece(filtri.kraj) > uMjesece(tekuciMjesec());
@@ -257,7 +281,8 @@ export default function Statistika() {
                 aria-label={`Stupčasti graf: ${metrika === 'prihod' ? 'prihod' : 'broj rezervacija'} po mjesecima. Iste podatke sadrži tablica ispod grafa.`}
               >
                 <ResponsiveContainer width='100%' height='100%'>
-                  <BarChart data={mjeseci} margin={{ top: 8, right: 8, left: 8, bottom: 8 }}>
+                  {/*  */}
+                  <BarChart data={mjeseci} margin={{ top: 8, right: 8, left: window.innerWidth < 768 ? 35 : 45, bottom: 8 }}>
                     <CartesianGrid strokeDasharray='3 3' vertical={false} />
                     <XAxis dataKey='oznaka' tick={{ fontSize: 12 }} />
                     <YAxis
@@ -295,21 +320,21 @@ export default function Statistika() {
                 <table className='table align-middle text-start'>
                   <thead>
                     <tr>
-                      <th>Mjesec</th>
-                      <th className='text-end'>Rezervacije</th>
+                      <th>Mjesec <button className='border-0' style={{background: "#F2F6F8", color: "#0E3A5C"}} onClick={() => setMonthAsc((prev) => (prev + 1) % 3)}>{monthAsc === 0 ? '◆' : monthAsc === 1 ? '▼' : '▲'}</button></th>
+                      <th className='text-end'>Rezervacije <button className='border-0' style={{background: "#F2F6F8", color: "#0E3A5C"}} onClick={() => setReservationsAsc((prev) => (prev + 1) % 3)}>{reservationsAsc === 0 ? '◆' : reservationsAsc === 1 ? '▼' : '▲'}</button></th>
                       <th className='text-end'>Otkazane</th>
-                      <th className='text-end'>Prihod</th>
+                      <th className='text-end'>Prihod <button className='border-0' style={{background: "#F2F6F8", color: "#0E3A5C"}} onClick={() => setRevenueAsc((prev) => (prev + 1) % 3)}>{revenueAsc === 0 ? '◆' : revenueAsc === 1 ? '▼' : '▲'}</button></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {podaci.months.map((m) => {
-                      const buduci = jeBuduci(m.month);
+                    {mjeseci.map((m) => {
+                      const buduci = jeBuduci(m.mjesec);
                       return (
-                        <tr key={m.month} className={buduci ? 'text-muted' : ''} style={buduci ? { opacity: 0.65 } : undefined}>
-                          <td>{nazivMjeseca(m.month)}</td>
-                          <td className='text-end'>{m.reservations}</td>
-                          <td className='text-end'>{m.cancelled}</td>
-                          <td className='text-end'>{eur(Number(m.revenue))}</td>
+                        <tr key={m.mjesec} className={buduci ? 'text-muted' : ''} style={buduci ? { opacity: 0.65 } : undefined}>
+                          <td>{nazivMjeseca(m.mjesec)}</td>
+                          <td className='text-end'>{m.rezervacije}</td>
+                          <td className='text-end'>{m.otkazane}</td>
+                          <td className='text-end'>{eur(Number(m.prihod))}</td>
                         </tr>
                       );
                     })}
