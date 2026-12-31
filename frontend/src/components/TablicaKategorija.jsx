@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { eur } from '../utils/format';
 
 export default function TablicaKategorija({ kategorije }) {
-  if (!kategorije || kategorije.length === 0) {
-    return <p>Nema podataka o kategorijama za odabrano razdoblje.</p>;
-  }
 
   const [revenueAsc, setRevenueAsc] = useState(0);
 
@@ -13,6 +10,10 @@ export default function TablicaKategorija({ kategorije }) {
     if (revenueAsc === 2) return b.revenue - a.revenue;
     return 0;
   })
+
+  if (!kategorije || kategorije.length === 0) {
+    return <p>Nema podataka o kategorijama za odabrano razdoblje.</p>;
+  }
 
   return (
     <div className='table-responsive'>

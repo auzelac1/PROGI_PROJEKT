@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { eur, postotak } from '../utils/format';
 
 export default function TablicaPlovila({ plovila }) {
-  if (!plovila || plovila.length === 0) {
-    return <p>Nema podataka o plovilima za odabrano razdoblje.</p>;
-  }
 
   const [rentedAsc, setRentedAsc] = useState(0);
   const [revenueAsc, setRevenueAsc] = useState(0);
@@ -18,6 +15,10 @@ export default function TablicaPlovila({ plovila }) {
     if (rentedAsc === 2) return b.rented_days - a.rented_days;
     return 0;
   });
+
+  if (!plovila || plovila.length === 0) {
+    return <p>Nema podataka o plovilima za odabrano razdoblje.</p>;
+  }
 
   return (
     <div className='table-responsive'>
