@@ -75,7 +75,7 @@ export default function RezultatOtkazaModal({
         )}
       </Modal.Body>
       <Modal.Footer>
-        <button type='button' className='button-danger button fw-bold px-4' onClick={onZatvori}>
+        <button type='button' className='btn btn-outline-secondary button fw-bold px-4' onClick={onZatvori}>
           Zatvori
         </button>
       </Modal.Footer>

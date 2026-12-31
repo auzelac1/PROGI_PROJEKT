@@ -11,6 +11,7 @@ import DetaljiRezervacije from "../components/DetaljiRezervacije";
 import { useProfileContext } from "../contexts/ProfileContext";
 import UrediRezervaciju from "../components/UrediRezervaciju";
 import Alert from "../components/Alert";
+import OtkazRezervacije from "../components/OtkazRezervacije";
 
 function Raspored() {
 
@@ -44,6 +45,9 @@ function Raspored() {
 
     const [spremljenoStatus, setSpremljenoStatus] = useState([]);
 
+    const [otkazivanje, setOtkazivanje] = useState(false);
+    const [osvjezi, setOsvjezi] = useState(0); 
+
     useEffect(() => {
         /*
         Tonko: prije je tu bilo getAllReservations umjesto getSchedule, radilo je jer ustvari trazi 
@@ -67,7 +71,7 @@ function Raspored() {
             //console.log(e);
             setError(true);
         }).finally(() => setLoading(false));
-    }, [])
+    }, [osvjezi])
 
     function handleFilter(e) {
         e.preventDefault();
@@ -215,10 +219,15 @@ function Raspored() {
                 </div>
             </div>}
         </div>
-        {/* onOtkazi trenutno miče prozor DetaljiRezervacije, kad 
-            Ana napravi OtkazRezervacije urediti što radi onOtkazi  */}
-        {showReservation && <DetaljiRezervacije rezervacija={showReservation} otvoren={showReservation} onZatvori={() => setShowReservation(false)} samoPregled={loggedUser.uloga === 'admin' ? false : true} onUredi={() => {setEditReservation(showReservation); setShowReservation(false);}} onOtkazi={() => setShowReservation(false)} />} 
-        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
+        {showReservation && <DetaljiRezervacije rezervacija={showReservation} otvoren={showReservation} onZatvori={() => setShowReservation(false)} samoPregled={loggedUser.uloga === 'admin' ? false : true} onUredi={() => {setEditReservation(showReservation); setShowReservation(false);}} onOtkazi={() => {setOtkazivanje(showReservation); setShowReservation(false);}} />} 
+        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false); setOsvjezi((n) => n + 1);}} />}
+        {otkazivanje && (
+            <OtkazRezervacije
+                rezervacija={otkazivanje}
+                onZavrseno={() => setOsvjezi((n) => n + 1)}
+                onZatvori={() => setOtkazivanje(false)}
+            />
+        )}
         <PublicFooter/>
     </main>
   );

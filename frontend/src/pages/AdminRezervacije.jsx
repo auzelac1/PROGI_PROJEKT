@@ -10,7 +10,7 @@ import Ucitavanje from '../components/Ucitavanje';
 import { getAllReservations } from '../services/adminReservationServices';
 import { datum } from '../utils/datumi';
 import { porukaGreske } from '../utils/greske';
-import { isBefore, format } from 'date-fns';
+import { isBefore } from 'date-fns';
 import UrediRezervaciju from '../components/UrediRezervaciju';
 
 const POCETNI_FILTRI = { status: 'potvrdena', od: '', do: '', pretraga: '' };
@@ -52,9 +52,9 @@ export default function AdminRezervacije() {
         if (otkazano) return;
         let reservations = podaci;
         if (filtri.status === 'zavrsene') {
-          reservations = podaci.filter((r) => isBefore(new Date(r.end_date), new Date()) && r.status !== 'otkazana');
+          reservations = podaci.filter((r) => isBefore(new Date(`${r.end_date}T${r.drop_off_time}`), new Date()) && r.status !== 'otkazana');
         } else if (filtri.status === 'potvrdena') {
-          reservations = podaci.filter((r) => r.end_date >= format(new Date(), 'yyyy-MM-dd'));
+          reservations = podaci.filter((r) => !isBefore(new Date(`${r.end_date}T${r.drop_off_time}`), new Date()));
         }
         setRezervacije(reservations);
         setError('');
@@ -202,7 +202,7 @@ export default function AdminRezervacije() {
                     <td>{imeKlijenta(rezervacija)}</td>
                     <td>{rezervacija.ship_name}</td>
                     <td>{datum(rezervacija.start_date) + ' - ' + datum(rezervacija.end_date)}</td>
-                    <td>{rezervacija.status === 'potvrdena' && isBefore(new Date(rezervacija.end_date), new Date()) ? <span class="badge bg-secondary">Završena</span> : <span class={`badge bg-${rezervacija.status === 'potvrdena' ? 'success' : 'danger'}`}>{STATUSI[rezervacija.status] || rezervacija.status}</span>}</td>
+                    <td>{rezervacija.status === 'potvrdena' && isBefore(new Date(`${rezervacija.end_date}T${rezervacija.drop_off_time}`), new Date()) ? <span class="badge bg-secondary">Završena</span> : <span class={`badge bg-${rezervacija.status === 'potvrdena' ? 'success' : 'danger'}`}>{STATUSI[rezervacija.status] || rezervacija.status}</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -218,7 +218,7 @@ export default function AdminRezervacije() {
         onUredi={() => {setEditReservation(odabrana); setOdabrana(null);}}
         onOtkazi={() => {setOtkazivanje(odabrana); setOdabrana(null);}}
       />
-      {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false);}} />}
+      {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false); setOsvjezi((n) => n + 1);}} />}
       {otkazivanje && (
         <OtkazRezervacije
           rezervacija={otkazivanje}
