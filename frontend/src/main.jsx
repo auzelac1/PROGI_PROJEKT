@@ -7,6 +7,7 @@ import './styles/index.css'
 import App from './App.jsx'
 
 import { ProfileProvider } from './contexts/ProfileContext.jsx'
+import { BrowserRouter } from 'react-router-dom'
 
 const colorScheme = window.matchMedia('(prefers-color-scheme: light)')
 
@@ -19,8 +20,10 @@ colorScheme.addEventListener('change', syncBootstrapTheme)
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ProfileProvider>
-      <App />
-    </ProfileProvider>
+    <BrowserRouter>
+      <ProfileProvider>
+        <App />
+      </ProfileProvider>
+    </BrowserRouter>
   </StrictMode>,
 )

@@ -62,14 +62,16 @@ function NovoPlovilo() {
         setYearError(false);
         let valid = true;
         if (checkin >= checkout) {
-            setTimeError('Vrijeme preuzimanja mora biti poslije vremena povratka.');
+            setTimeError('Vrijeme preuzimanja mora biti prije vremena povratka.');
             valid = false;
         }
         if (checkin < "06:00" || checkin > "18:00" || checkout > "22:00" || checkout < "10:00") {
             setTimeError('Vrijeme preuzimanja mora biti između 6:00 i 18:00, a vrijeme povratka između 10:00 i 22:00.');
+            valid = false;
         }
         if (year < 1950 || year > new Date().getFullYear() + 1) {
-            setYearError(`Godina proizvodnje mora barem biti 1950., a najviše ${new Date().getFullYear() + 1}.`)
+            setYearError(`Godina proizvodnje mora barem biti 1950., a najviše ${new Date().getFullYear() + 1}.`);
+            valid = false;
         }
         if (price < 0) {
             setPriceError('Najniža cijena je 0 €.');
@@ -90,7 +92,7 @@ function NovoPlovilo() {
 
             let newBoat;
 
-            if (model !== -1) {
+            if (Number(model) !== -1) {
                 newBoat = {
                     id_model: model,
                     naziv: name.trim(),

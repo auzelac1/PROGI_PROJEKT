@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import { getMe } from '../services/profileServices';
+import { useNavigate } from 'react-router-dom';
 
 const ProfileContext = createContext();
 
@@ -12,6 +13,8 @@ export const ProfileProvider = ({ children }) => {
     const [loadingProfile, setLoadingProfile] = useState(true);
     const [errorProfile, setErrorProfile] = useState("");
     const [successProfile, setSuccessProfile] = useState("");
+
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function loadLoggedUser() {
@@ -43,8 +46,11 @@ export const ProfileProvider = ({ children }) => {
                 }
             } catch (err) {
                 // Ako je token nevažeći ili istekao, očisti ga
-                localStorage.removeItem('jwt_token');
-                setLoggedUser(defaultUser);
+                if (error.response?.status === 401) {
+                    localStorage.removeItem('jwt_token');
+                    setLoggedUser(defaultUser);
+                    navigate('/login?expired');
+                }
                 setErrorProfile(err.message);
             } finally {
                 setLoadingProfile(false);

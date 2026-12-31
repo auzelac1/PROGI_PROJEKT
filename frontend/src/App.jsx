@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import Profile from './pages/Profile';
 import Error404 from './pages/Error404';
@@ -36,7 +36,6 @@ function App() {
   let user = loggedUser;
 
   return (
-    <BrowserRouter>
       <Routes>
         <Route path='/prijava' element={<Login />} />
         <Route path='/login' element={<Login />} />
@@ -72,7 +71,6 @@ function App() {
           <Route path='/statistics' element={<Statistika />} />
         </Route>
       </Routes>
-    </BrowserRouter>
   );
 }
 

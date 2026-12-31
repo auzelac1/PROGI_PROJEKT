@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import googleIcon from '../assets/google-icon.webp'
+import { useSearchParams } from 'react-router-dom';
 
 let API_URL = import.meta.env.VITE_API_URL;
 if (API_URL === undefined) {
@@ -11,6 +12,9 @@ function Login() {
     const [testEnabled, setTestEnabled] = useState(false);
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const expired = searchParams.has('expired');
 
     useEffect(() => { 
         fetch(`${API_URL}/auth/test-login`)
@@ -58,6 +62,7 @@ function Login() {
                 <div className="login-container text-center poppins">
                         <h1 className="syncopate fw-bold">Prijava</h1>
                         <hr className="divider" />
+                        {expired && <p>Vaša sesija je istekla, molimo prijavite se ponovno.</p>}
                     <button className="button button-primary mt-3" onClick={LoginUser}>
                         <img src={googleIcon} alt="" height="30px" />
                         Prijavi se s Googleom

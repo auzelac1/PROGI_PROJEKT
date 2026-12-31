@@ -19,7 +19,7 @@ function EditUserModal({activeUser}) {
     useEffect(() => {
         setPhoneNumber(activeUser.telefon || "");
         setRole(activeUser.uloga);
-    }, [activeUser.telefon]);
+    }, [activeUser]);
 
     const [phoneError, setPhoneError] = useState(0);
 

@@ -262,7 +262,7 @@
 #styleCss .login-container {
     background-color: white;
     border-radius: 10px;
-    width: min(420px, 90vw);
+    width: min(480px, 90vw);
     padding: 35px;
     color: var(--primary);
     display: flex;
@@ -279,7 +279,9 @@
     #styleCss .login-container .divider {
         width: 150px;
     }
+}
 
+@media screen and (max-width: 556px) {
     #styleCss .login-container .button {
         display: flex;
         flex-direction: column;

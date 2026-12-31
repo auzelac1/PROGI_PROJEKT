@@ -18,17 +18,17 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
 
 ## Frontend: Ian Vrbaslija
 
-- [ ] 🔴 **Korisniku se može spremiti tuđa uloga** (`components/EditUserModal.jsx:19-22`). `useEffect` ovisi samo o `activeUser.telefon`. Ako se otvori admin bez telefona pa klijent bez telefona, prozor prikazuje „klijent”, a šalje `admin`. Popravak: ovisnost o cijelom `activeUser`.
+- [x] 🔴 **Korisniku se može spremiti tuđa uloga** (`components/EditUserModal.jsx:19-22`). `useEffect` ovisi samo o `activeUser.telefon`. Ako se otvori admin bez telefona pa klijent bez telefona, prozor prikazuje „klijent”, a šalje `admin`. Popravak: ovisnost o cijelom `activeUser`.
   - *Provjera:* otvoriti admina pa klijenta, oba bez telefona, i spremiti bez promjena; klijent ostaje `klijent`.
-- [ ] 🔴 **Novo plovilo prolazi s neispravnom godinom ili vremenom** (`pages/NovoPlovilo.jsx:68-73`). Uz provjeru raspona sati i godine dodati `valid = false`. U retku 65 poruka treba glasiti „**prije** vremena povratka”.
-- [ ] 🟡 **Povratak na novi model ne radi** (`pages/NovoPlovilo.jsx:93`). Izbornik vraća tekst `"-1"`, a uspoređuje se s brojem `-1`, pa spremanje ne uspije nakon odabira postojećeg modela i povratka na novi.
+- [x] 🔴 **Novo plovilo prolazi s neispravnom godinom ili vremenom** (`pages/NovoPlovilo.jsx:68-73`). Uz provjeru raspona sati i godine dodati `valid = false`. U retku 65 poruka treba glasiti „**prije** vremena povratka”.
+- [x] 🟡 **Povratak na novi model ne radi** (`pages/NovoPlovilo.jsx:93`). Izbornik vraća tekst `"-1"`, a uspoređuje se s brojem `-1`, pa spremanje ne uspije nakon odabira postojećeg modela i povratka na novi.
 - [ ] 🟡 **Prikazati poruku kad model već postoji** (`pages/NovoPlovilo.jsx:128`, `catch` u `handleAddBoat`). Stranica za svaku grešku piše „Dogodila se greška prilikom dodavanja plovila.” Nakon Nikolinina ispravka backend za postojeći model vraća `409` s porukom u `detail`, pa je treba prikazati:
   ```jsx
   setErrorMsg(error.status === 409 ? error.data.detail : "Dogodila se greška prilikom dodavanja plovila.");
   ```
   - *Provjera (nakon Nikolinina ispravka):* dodati novi model „Bavaria”, „Cruiser 46”; mora pisati da model već postoji.
-- [ ] 🟡 **Prekid mreže odjavljuje korisnika** (`contexts/ProfileContext.jsx:44-48`). Token brisati samo kad backend vrati `401`, a ne pri svakoj grešci.
-- [ ] 🟡 **Istek prijave nakon 60 minuta.** Kad bilo koji zahtjev vrati `401`, obrisati token i uputiti korisnika na prijavu s porukom da je prijava istekla. Sada se vide samo općenite greške.
+- [x] 🟡 **Prekid mreže odjavljuje korisnika** (`contexts/ProfileContext.jsx:44-48`). Token brisati samo kad backend vrati `401`, a ne pri svakoj grešci.
+- [x] 🟡 **Istek prijave nakon 60 minuta.** Kad bilo koji zahtjev vrati `401`, obrisati token i uputiti korisnika na prijavu s porukom da je prijava istekla. Sada se vide samo općenite greške.
 
 ## Frontend: Ana Bartulović
 
