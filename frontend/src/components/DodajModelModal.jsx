@@ -54,6 +54,9 @@ export default function DodajModelModal({ show, onClose, onAdd }) {
     if (!type || !category || !manufacturer || !model || !noOfPeople || !cabins || !beds) {
         setErrMsg("Molimo ispunite sva polja.");
         setError((attempt) => attempt + 1);
+    } else if (modelServices.some((s) => s.cijena === '' || s.cijena === null)) {
+        setErrMsg('Unesite cijenu za sve usluge.');
+        setError((attempt) => attempt + 1);
     } else {
         let noviModel = {
             tip: type,

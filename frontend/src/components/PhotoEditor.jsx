@@ -5,7 +5,7 @@ import { useState } from 'react';
 const PRAZNO = [];
 const DOZVOLJENI_TIPOVI = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_PO_SLICI = 3 * 1024 * 1024;
-const MAX_UKUPNO = 5 * 1024 * 1024;
+const MAX_UKUPNO = 4 * 1024 * 1024;
 const MAX_BROJ = 10;
 const pregledi = new WeakMap();
 
@@ -67,7 +67,7 @@ export default function PhotoEditor({
       }
     }
     if (sve.reduce((zbroj, d) => zbroj + d.size, 0) > MAX_UKUPNO) {
-      return 'Ukupna veličina fotografija smije biti najviše 5 MiB.';
+      return 'Ukupna veličina fotografija smije biti najviše 4 MiB.';
     }
     return '';
   };

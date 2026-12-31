@@ -69,7 +69,9 @@ export default function ModelStavkeEditor({ vrsta, stavke, ponuda, onChange }) {
 
   const promijeniCijenu = (index, vrijednost) => {
     onChange(
-      stavke.map((s, i) => (i === index ? { ...s, cijena: Number(vrijednost) } : s))
+      stavke.map((s, i) =>
+        i === index ? { ...s, cijena: vrijednost === '' ? '' : Number(vrijednost) } : s
+      )
     );
   };
 
