@@ -172,8 +172,8 @@ def get_all_reservations(status, date_from, date_to, search):
           AND (%(date_from)s::date IS NULL OR r.datum_povratka >= %(date_from)s)
           AND (%(date_to)s::date IS NULL OR r.datum_preuzimanja <= %(date_to)s)
           AND (%(search)s::text IS NULL
-               OR k.ime ILIKE %(search)s
-               OR k.prezime ILIKE %(search)s
+               OR concat_ws(' ', k.ime, k.prezime) ILIKE %(search)s
+               OR concat_ws(' ', k.prezime, k.ime) ILIKE %(search)s
                OR k.email ILIKE %(search)s)
         ORDER BY r.datum_preuzimanja, r.id_rezervacije
     """

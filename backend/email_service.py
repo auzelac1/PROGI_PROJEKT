@@ -161,14 +161,16 @@ def send_cancellation_emails(reservations, reason: str):
                 try:
                     template_path = Path(__file__).with_name("cancellationTemplate.html")
                     template = Template(template_path.read_text(encoding="utf-8"))
+                    od = reservation['datum_preuzimanja'].strftime("%d.%m.%Y.")
+                    do = reservation['datum_povratka'].strftime("%d.%m.%Y.")
 
                     html_template = template.safe_substitute(
-                        ime=(reservation.get('ime') or ''),
+                        ime=escape(reservation.get('ime') or ''),
                         rezervacija=reservation['id_rezervacije'],
-                        plovilo=(reservation.get('naziv') or ''),
-                        od=reservation['datum_preuzimanja'],
-                        do=reservation['datum_povratka'],
-                        razlog=reason,
+                        plovilo=escape(reservation.get('naziv') or ''),
+                        od=od,
+                        do=do,
+                        razlog=escape(reason),
                         fotografija_plovila=_reservation_photo_html({
                             "ship_id": reservation.get("id_brod"),
                             "ship_name": reservation.get("naziv") or "",
@@ -183,8 +185,8 @@ def send_cancellation_emails(reservations, reason: str):
                     message.set_content(
                         f"Poštovani {reservation.get('ime') or ''},\n\n"
                         f"Vaša rezervacija #{reservation['id_rezervacije']} za plovilo "
-                        f"{reservation.get('naziv') or ''}, od {reservation['datum_preuzimanja']} "
-                        f"do {reservation['datum_povratka']}, otkazana je.\n\n"
+                        f"{reservation.get('naziv') or ''}, od {od} "
+                        f"do {do}, otkazana je.\n\n"
                         f"Razlog otkazivanja: {reason}\n\n"
                         "Za dodatne informacije obratite se našoj poslovnici.\n"
                     )

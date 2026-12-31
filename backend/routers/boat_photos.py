@@ -17,7 +17,7 @@ def upload_photos(id_brod: int, files: list[UploadFile] = File(...)):
         validate_photo(data)
         total += len(data)
         if total > MAX_UPLOAD_BYTES:
-            raise HTTPException(400, "Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.")
+            raise HTTPException(400, "Ukupna veličina fotografija smije biti najviše 4 MiB po zahtjevu.")
         contents.append(data)
     # Tonko: prosljedivanje conn posto su se promijenili arg funkcije
     with get_connection() as conn:

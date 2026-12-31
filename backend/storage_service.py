@@ -15,7 +15,7 @@ FORMATS = {"JPEG": ("jpg", "image/jpeg"), "PNG": ("png", "image/png"), "WEBP": (
 
 def validate_photo(data: bytes):
     if not data or len(data) > MAX_PHOTO_BYTES:
-        raise HTTPException(400, "Fotografija mora imati sadržaj i smije biti velika najviše 4 MiB.")
+        raise HTTPException(400, "Fotografija mora imati sadržaj i smije biti velika najviše 3 MiB.")
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)

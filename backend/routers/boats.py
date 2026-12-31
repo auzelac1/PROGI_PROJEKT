@@ -252,7 +252,7 @@ def create_boat_endpoint(
         if total > MAX_UPLOAD_BYTES:
             raise HTTPException(
                 status_code=400,
-                detail="Ukupna veličina fotografija smije biti najviše 5 MiB po zahtjevu.",
+                detail="Ukupna veličina fotografija smije biti najviše 4 MiB po zahtjevu.",
             )
         photo_contents.append(data)
 

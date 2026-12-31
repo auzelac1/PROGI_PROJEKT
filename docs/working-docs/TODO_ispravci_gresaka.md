@@ -47,9 +47,9 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
 
 ## Backend: Antonija Gudelj
 
-- [ ] 🟡 **Pretraga rezervacija ne nalazi puno ime** (`repositories/admin_reservations.py:174-177`). „Ana Horvat” ne vraća ništa jer se ime i prezime traže odvojeno. Dodati uvjet nad spojenim imenom i prezimenom, a paziti da ime ili prezime smiju biti `null`.
-- [ ] 🟡 **Mail o otkazu** (`email_service.py:165-177`). Ime, naziv plovila i razlog provući kroz `escape` (već je uvezen), a datume ispisati kao `02.01.2027.` umjesto `2027-01-02`.
-- [ ] 🟡 **Krive poruke o veličini fotografija.** Stvarna ograničenja su 3 MiB po slici i 4 MiB ukupno:
+- [x] 🟡 **Pretraga rezervacija ne nalazi puno ime** (`repositories/admin_reservations.py:174-177`). „Ana Horvat” ne vraća ništa jer se ime i prezime traže odvojeno. Dodati uvjet nad spojenim imenom i prezimenom, a paziti da ime ili prezime smiju biti `null`.
+- [x] 🟡 **Mail o otkazu** (`email_service.py:165-177`). Ime, naziv plovila i razlog provući kroz `escape` (već je uvezen), a datume ispisati kao `02.01.2027.` umjesto `2027-01-02`.
+- [x] 🟡 **Krive poruke o veličini fotografija.** Stvarna ograničenja su 3 MiB po slici i 4 MiB ukupno:
   - `storage_service.py:18` piše 4 MiB, treba **3 MiB**
   - `routers/boats.py:255` i `routers/boat_photos.py:20` pišu 5 MiB, treba **4 MiB**
 
