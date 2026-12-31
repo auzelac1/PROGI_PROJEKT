@@ -20,7 +20,7 @@
 
 | Odluka                                                                                                          | Razmatrana alternativa                                        | Projektno specifično obrazloženje i kompromis                                                                                                                                                                                                                                         |
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Čim klijent klikne "Nastavi" sustav privremeno blokira termin na 10 minuta.                                     | Termin dobiva klijent koji prvi popuni i potvrdi rezervaciju. | Nakon pritiska "Nastavi" klijent odabire dodatne usluge i potvrđuje rezervaciju. Bez blokade drugi klijent bi ga mogao preduhitriti i oduzeti mu termin nakon što prvi već ispuni podatke. Ovako se jamči da se rezervacija može ispuniti bez rizika gubitka (F-3.1, F-3.2).   |
+| Čim klijent klikne "Nastavi" sustav privremeno blokira termin na jednu minutu.                                     | Termin dobiva klijent koji prvi popuni i potvrdi rezervaciju. | Nakon pritiska "Nastavi" klijent odabire dodatne usluge i potvrđuje rezervaciju. Bez blokade drugi klijent bi ga mogao preduhitriti i oduzeti mu termin nakon što prvi već ispuni podatke. Ovako se jamči da se rezervacija može ispuniti bez rizika gubitka (F-3.1, F-3.2).   |
 | Djelatnik, voditelj ili administrator se mora prijaviti novim klijentskim računom ako želi rezervirati plovilo. | Svaka uloga može vršiti rezervacije                           | Samo klijent može rezervirati plovilo (F-3.1, O-07), a svaki korisnik ima jednu ulogu. Sustav time ne miješa službene ovlasti i potencijalne klijentske zahtjeve te nije potrebno implementirati kombinirano sučelje. Kompromisno rješenje je da određene osobe moraju izraditi dva računa. |
 
 ## 4.2 Gradivni blokovi i UML dijagram komponenata
@@ -85,7 +85,7 @@ Razredi `Korisnik` i `korisnikIzmjena` te enum `Uloga` implementirani su u [back
 
 Klijent odabire plovilo, termin i broj osoba. Sustav provjerava
 dostupnost te izrađuje rezervaciju „u tijeku“, koja blokira termin
-na 10 minuta. Nakon odabira dodatnih usluga klijent potvrđuje
+na jednu minutu. Nakon odabira dodatnih usluga klijent potvrđuje
 rezervaciju, a sustav sprema ukupnu cijenu i status „potvrđena“
 te šalje potvrdu e-poštom.
 
@@ -115,7 +115,7 @@ Odabrana je jer prijelazi između stanja određuju zauzetost
 termina i mogućnost potvrde ili otkazivanja rezervacije.
 
 Rezervacija nastaje u stanju „u tijeku“ i blokira termin na
-10 minuta. Pravodobnom potvrdom prelazi u stanje „potvrđena“.
+jednu minutu. Pravodobnom potvrdom prelazi u stanje „potvrđena“.
 Istekom blokade, odustajanjem klijenta ili gubitkom dostupnosti
 broda privremena rezervacija briše se.
 
@@ -137,15 +137,15 @@ radi statistike.
 
 **Cilj:** Sačuvati razloge i obrazložiti odabrane važne arhitekturne odluke kada tablica u odjelku 4.1 nije dovoljna za očuvanje konteksta, razmatranih alternativa i prihvaćenih kompromisa.
 
-### ADR-01: Privremena blokada termina na 10 minuta pri izradi rezervacije
+### ADR-01: Privremena blokada termina na jednu minutu pri izradi rezervacije
 
 | Polje                  | Zapis odluke |
 | ---------------------- | ------------ |
 | Kontekst i cilj        | Rezervacija se izrađuje u dva koraka: odabir plovila, termina i broja osoba, zatim odabir usluga i potvrda. Između koraka drugi klijent može zauzeti isti termin. |
 | Kriteriji odluke       | Klijent ne smije izgubiti termin dok ispunjava podatke. Termin ne smije ostati zauzet ako klijent odustane. |
 | Razmatrane alternative | 1. Termin dobiva onaj tko prvi potvrdi. 2. Rezervacija je odmah potvrđena, a usluge se dodaju naknadno. |
-| Odluka i obrazloženje  | Klikom na „Nastavi” nastaje rezervacija „u tijeku” koja blokira termin na 10 minuta. Potvrdom u roku postaje „potvrđena”, a inače se briše. Kompromis: termin može do 10 minuta biti blokiran za klijenta koji ne rezervira. |
-| Status                 | Prihvaćeno, još nije implementirano. Povezano: F-3.1, F-3.2, O-09, UC-001, 4.4.1, 4.4.2. |
+| Odluka i obrazloženje  | Klikom na „Nastavi” nastaje rezervacija „u tijeku” koja blokira termin na jednu minutu. Potvrdom u roku postaje „potvrđena”, a inače se briše. Kompromis: termin može do jedne minute biti blokiran za klijenta koji ne rezervira. |
+| Status                 | Implementirano; 31. 12. 2026. trajanje promijenjeno odlukom korisnika na jednu minutu. Povezano: F-3.1, F-3.2, O-09, UC-001, 4.4.1, 4.4.2. |
 
 ## 4.6 Zajednička pravila oblikovanja (engl. Cross-cutting concerns)
 

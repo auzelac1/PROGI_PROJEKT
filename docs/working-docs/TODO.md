@@ -2,15 +2,15 @@
 
 Popis onoga što još treba dodati ili popraviti. Kad nešto riješite, označite kvačicom `[x]` ili obrišite stavku.
 
-Stanje pregledano na `main`, commit `d41087d` (18. 11. 2026.).
+Stanje osvježeno 31. 12. 2026. prema `main`, commit `22580eb`, i lokalnim izmjenama. Implementacija i provjereni rezultati testova odvojeni su; detaljniji statusi nalaze se u pripadnim working TODO-ima.
 
 ---
 
 ## Upravljanje korisnicima
 
-Frontend je napravljen (`/users`, `/profile`), ali backend rute koje poziva još ne postoje. Google prijava (`/auth/google`, `/me`, `/logout`) rješava se zasebno.
+Frontend (`/users`, `/profile`) i backend rute postoje. Google prijava (`/auth/google`, `/me`, `/logout`) rješava se zasebno.
 
-### Backend: potrebno dodati — Antonija Gudelj
+### Backend: implementirano — Antonija Gudelj
 
 Rute koje frontend već poziva:
 
@@ -21,18 +21,18 @@ Rute koje frontend već poziva:
 
 Funkcije koje treba dodati u `backend/repositories/users.py`:
 
-- [ ] dohvat svih korisnika (za `GET /api/users`)
-- [ ] `alter_user`: promjena telefona, imena, prezimena i uloge zadanog korisnika (za `PATCH /api/users/{uuid}`). Funkcija samo upisuje u bazu; provjere tko smije što mijenjati (pravila ispod) rade se u ruti, u `backend/routers/users.py`.
+- [x] dohvat svih korisnika (za `GET /api/users`)
+- [x] `alter_user`: promjena telefona, imena, prezimena i uloge zadanog korisnika (za `PATCH /api/users/{uuid}`). Funkcija samo upisuje u bazu; provjere tko smije što mijenjati (pravila ispod) rade se u ruti, u `backend/routers/users.py`.
   - Potpis: `alter_user(uuid, telefon=None, ime=None, prezime=None, uloga=None)`. Mijenja samo polja koja nisu `None`, ostala ostaju kakva jesu. Upit se slaže dinamički (popis `stupac = %s` za zadana polja i popis vrijednosti, spojeno s `", ".join(...)`): `update korisnik set ... where uuid = %s returning *`.
   - Ruta prosljeđuje samo dozvoljena polja: klijent za sebe `alter_user(uuid, telefon=..., ime=..., prezime=...)`, admin za drugog korisnika `alter_user(uuid, telefon=..., uloga=...)`.
   - `None` znači „ne mijenjaj”, pa se polje ne može postaviti na `null`. To nije problem: kad korisnik obriše broj telefona, frontend šalje prazan tekst `""`, koji se normalno upiše.
 
 Pravila na backendu:
 
-- [ ] Svaka ruta provjerava prijavu (preko provjere iz Google prijave): `401` ako korisnik nije prijavljen, `403` ako nema odgovarajuću ulogu.
-- [ ] `PATCH /api/users/{uuid}`: korisnik koji nije admin smije mijenjati samo svoj profil, i to `telefon`, `ime` i `prezime`. Polje `uloga` koje pošalje backend tiho ignorira, inače bi si svatko mogao dodijeliti ulogu admina.
+- [x] Svaka ruta provjerava prijavu (preko provjere iz Google prijave): `401` ako korisnik nije prijavljen, `403` ako nema odgovarajuću ulogu.
+- [x] `PATCH /api/users/{uuid}`: korisnik koji nije admin smije mijenjati samo svoj profil, i to `telefon`, `ime` i `prezime`. Polje `uloga` koje pošalje backend tiho ignorira, inače bi si svatko mogao dodijeliti ulogu admina.
 - [x] Uloge su svugdje malim slovima, kao u bazi: `klijent`, `admin`, `djelatnik`, `voditelj`. Backend ih tako sprema i tako vraća (`/me`, `/users`), bez pretvaranja u velika slova.
-- [ ] **Admin ne smije sam sebi promijeniti ulogu.** `PATCH /api/users/{uuid}` mora izričito odbiti zahtjev (`403`) kad je `uuid` isti kao kod prijavljenog admina, a tijelo sadrži `uloga`. Frontend to već sprječava (tablica nema gumb „Uredi” za vlastiti redak), ali zahtjev se može poslati i mimo sučelja (Swagger, `curl`), pa zabrana mora biti na backendu. Inače bi admin mogao sam sebi oduzeti ovlasti, a ako je jedini admin, aplikacija ostaje bez ikoga tko dodjeljuje uloge.
+- [x] **Admin ne smije sam sebi promijeniti ulogu.** `PATCH /api/users/{uuid}` mora izričito odbiti zahtjev (`403`) kad je `uuid` isti kao kod prijavljenog admina, a tijelo sadrži `uloga`. Frontend to već sprječava (tablica nema gumb „Uredi” za vlastiti redak), ali zahtjev se može poslati i mimo sučelja (Swagger, `curl`), pa zabrana mora biti na backendu. Inače bi admin mogao sam sebi oduzeti ovlasti, a ako je jedini admin, aplikacija ostaje bez ikoga tko dodjeljuje uloge.
 
 ### Frontend: potrebno popraviti — Ian Vrbaslija
 
@@ -50,9 +50,9 @@ Pravila na backendu:
 
 Frontend je napravljen (`/profile`): prikaz imena, e-maila, telefona i uloge, upozorenje kad broj telefona nije unesen, uređivanje imena, prezimena i broja telefona (s provjerom formata broja). Podatke o prijavljenom korisniku daje `GET /api/me`, koji se radi u sklopu Google prijave.
 
-### Backend: potrebno dodati — Antonija Gudelj
+### Backend: implementirano — Antonija Gudelj
 
-- [ ] `PATCH /api/users/{uuid}` za promjenu imena, prezimena i broja telefona (ista ruta kao u upravljanju korisnicima). Korisnik koji nije admin smije mijenjati samo svoj profil, i to `telefon`, `ime` i `prezime`; `uloga` iz tijela zahtjeva backend ignorira.
+- [x] `PATCH /api/users/{uuid}` za promjenu imena, prezimena i broja telefona (ista ruta kao u upravljanju korisnicima). Korisnik koji nije admin smije mijenjati samo svoj profil, i to `telefon`, `ime` i `prezime`; `uloga` iz tijela zahtjeva backend ignorira.
 
 ### Frontend: potrebno popraviti — Ian Vrbaslija
 
@@ -255,7 +255,7 @@ Tjedan 7 traži osnovna ispitivanja. Za prvu predaju testovi samo čitaju podatk
 - [ ] **Obavezno uz testiranje ispuniti dokumentaciju:**
   - [x] Napisan je početni `docs/5-Ispitivanje.md`: pristup ispitivanju, zabilježeni rezultati i poznata ograničenja.
   - [x] U `docs/2-Analiza-zahtjeva.md` popunjene su poveznice na postojeće provjere u stupcu „Ispitivanje ili provjera”.
-  - [ ] Ažurirati poglavlje 5 i sljedivost prema trenutačnim testovima i novim funkcionalnostima: reference na CT-01/CT-02 još vode na `test_boats.py`, koji je sada samo preskočeni predložak; stvarne lokalne provjere su u `test_boats_local.py`. Rezervacijske scenarije označiti provedenima tek nakon izvođenja.
+  - [x] Ispraviti reference CT-01/CT-02 u poglavlju 5 i sljedivosti na `test_boats_local.py`; upisati prijavljeno ručno izvođenje ST-05, prvi pokušaj NF-T-02 (oba `409`) i uspješno ponavljanje 30. 12. 2026. (`201` + `409 unavailable`). Za ST-05 (#92) dodatno su provjereni cijena, ponovni dohvat, prikaz, primljeni mail i SQL stanje. Dodani su ST-08 i sljedivost za #93 (tri dana s uslugama: cijena 1.500 €, potvrda, ponovni dohvat, primljeni mail i SQL). ST-09 evidentira postojeće API scenarije odustajanja, `hold_exists` i isteka s testnom 1 minutom kao prošle. ST-10 kroz dva izvođenja bilježi svih 8 prošlih API kriterija granica, kapaciteta i zauzetosti; prihvat početka sutra dopunjen je na slobodnoj Bonaci (#98, zatim uklonjena). ST-11 bilježi prošle API kriterije klijenta bez telefona i `already_confirmed`. Preostali opseg rezervacija sažet je na glavni tok kroz sučelje, pregled vlastitih rezervacija uz dogovoreno trajanje blokade od jedne minute, prema `TODO_izrada_rezervacije.md`.
 
 ---
 

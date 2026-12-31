@@ -13,6 +13,8 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
 
 ## Odluke
 
+- **Rezervacijska blokada traje jednu minutu** (odluka korisnika 31. 12. 2026.); F-3.2 i arhitekturni opis usklađeni su s `HOLD_DURATION`. ST-09 već pokriva API istek s tom vrijednošću.
+
 - **Najam koji traje se ne otkazuje.** Najam traje od dana preuzimanja do dana povratka, uključujući oba dana. Nedostupnost i deaktivacija otkazuju samo rezervacije kojima preuzimanje počinje najranije sutra. Najam koji traje ostaje potvrđen, a klijent ne dobiva mail o otkazu.
 - **Raspored je samo za čitanje, i za administratora** (F-5.1). Uređivanje i otkazivanje ostaju na stranici „Sve rezervacije” (`/reservations`).
 
@@ -28,16 +30,16 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
   ```
   - *Provjera (nakon Nikolinina ispravka):* dodati novi model „Bavaria”, „Cruiser 46”; mora pisati da model već postoji.
 - [x] 🟡 **Prekid mreže odjavljuje korisnika** (`contexts/ProfileContext.jsx:44-48`). Token brisati samo kad backend vrati `401`, a ne pri svakoj grešci.
-- [x] 🟡 **Istek prijave nakon 60 minuta.** Kad bilo koji zahtjev vrati `401`, obrisati token i uputiti korisnika na prijavu s porukom da je prijava istekla. Sada se vide samo općenite greške.
+- [x] 🟡 **Istek prijave nakon 60 minuta.** Autorizirani servisi koriste `authenticatedFetch`: 401 za trenutačni token briše prijavu i šalje `session-expired`; `ProfileContext` otvara `/prijava?expired`. `getMe` zadržava HTTP status. Mrežna greška, 403 i 500 ne brišu token; zakašnjeli 401 stare prijave ne briše novu Ručna provjera prikaza poruke ostaje dio glavnog toka.
 
 ## Frontend: Ana Bartulović
 
-- [ ] 🔴 **Raspored se sruši kad se obriše „Datum od”** (`pages/Raspored.jsx:121`). `format(addDays(new Date(""), 30))` baca grešku i stranica ostane prazna. Računati `max` samo kad datum postoji.
-- [ ] 🔴 **Uređivanje rezervacije uvijek javlja općenitu grešku** (`components/UrediRezervaciju.jsx:77-92`). Čita se `e.response.status` i `e.response.data`, a servis šalje `e.status` i `e.data`.
+- [x] 🔴 **Raspored se sruši kad se obriše „Datum od”** (`pages/Raspored.jsx:121`). `format(addDays(new Date(""), 30))` baca grešku i stranica ostane prazna. Računati `max` samo kad datum postoji.
+- [x] 🔴 **Uređivanje rezervacije uvijek javlja općenitu grešku** (`components/UrediRezervaciju.jsx:77-92`). Čita se `e.response.status` i `e.response.data`, a servis šalje `e.status` i `e.data`.
   - *Provjera:* pomaknuti rezervaciju na zauzet termin; mora pisati „Termin je zauzet.”
-- [ ] 🔴 **Maknuti uređivanje i otkazivanje iz rasporeda** (`pages/Raspored.jsx:222-231`). `DetaljiRezervacije` uvijek otvarati sa `samoPregled` i bez `onUredi` i `onOtkazi`. Izbaciti `UrediRezervaciju`, `OtkazRezervacije` te stanja i uvoze koji nakon toga ostanu nekorišteni (`editReservation`, `otkazivanje`, `spremljenoStatus`, `osvjezi`, `loggedUser`). Time nestaje i greška da se nakon izmjene gubi filtar luke.
+- [x] 🔴 **Maknuti uređivanje i otkazivanje iz rasporeda** (`pages/Raspored.jsx:222-231`). `DetaljiRezervacije` uvijek otvarati sa `samoPregled` i bez `onUredi` i `onOtkazi`. Izbaciti `UrediRezervaciju`, `OtkazRezervacije` te stanja i uvoze koji nakon toga ostanu nekorišteni (`editReservation`, `otkazivanje`, `spremljenoStatus`, `osvjezi`, `loggedUser`). Time nestaje i greška da se nakon izmjene gubi filtar luke.
   - *Provjera:* kao administrator otvoriti buduću rezervaciju iz rasporeda; nema gumba „Uredi” i „Otkaži”. Na `/reservations` gumbi i dalje rade.
-- [ ] ⚪ Obrisati nekorišteni `privremeno/Stranice.jsx`.
+- [x] ⚪ Obrisano: nekorišteni `privremeno/Stranice.jsx`.
 
 ## Frontend: Luka Martinić
 
@@ -61,18 +63,18 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
   - *Provjera:* na plovilu s najmom koji traje i jednim budućim deaktivacija nudi otkaz samo budućeg, a promjena luke se i dalje odbija.
 ## Testovi i DevOps: Tonko Bunčuga
 
+- [x] 🟡 **Frontend build i lint u GitHub Actions:** u postojeći workflow dodan je posao `frontend` s `npm ci`, `npm run build` i `npm run lint`. Backend pytest ostaje; izvođenje na GitHubu potvrditi nakon zasebne objave. [Workflow](../../.github/workflows/tests.yml).
+
 - [ ] 🔴 **Testna prijava lozinkom:** provjeriti je li na Vercelu isključena. NF-03 kaže da aplikacija nema svoj obrazac za lozinku.
-- [ ] 🟡 **Frontend u GitHub Actions** (`.github/workflows/tests.yml`). Dodati posao koji u mapi `frontend` pokreće `npm ci`, `npm run build` i `npm run test:statistics`. Sada se provjerava samo backend.
-- [ ] 🟡 **Testovi za ispravke:** najam koji traje (ne otkazuje se, ali sprječava promjenu luke), pretraga po punom imenu, dvostruki model (`409`), HTML znakovi u razlogu otkaza. Pisati nakon što Antonija i Nikolina završe.
-- [ ] 🟡 **Uskladiti dokumentaciju s odlukom o najmu koji traje:** F-7.1 u `docs/2-Analiza-zahtjeva.md`, UC-005 (tok 5a) u `docs/3-Obrasci-uporabe.md`, opis pogođenih rezervacija u `TODO_upravljanje_flotom.md` i redak za Dupin u `backend_instructions_test_reservations.md` (deaktivacija više ne vraća `409`).
+- [x] 🟡 **Uskladiti dokumentaciju s odlukom o najmu koji traje:** F-7.1 u `docs/2-Analiza-zahtjeva.md`, UC-005 (tok 5a) u `docs/3-Obrasci-uporabe.md`, opis pogođenih rezervacija u `TODO_upravljanje_flotom.md` i redak za Dupin u `backend_instructions_test_reservations.md` (deaktivacija više ne vraća `409`).
 - [ ] 🟡 **Backend testovi za statistiku:** sada ih nema.
-- [ ] 🟡 **Test istodobnih rezervacija** (NF-T-02) sa stvarnom bazom.
+- [x] 🟡 **Test istodobnih rezervacija** (NF-T-02): proveden 30. 12. 2026. s Google klijentom i internim klijentom, rezultat 201 + 409 unavailable; dokazi su u `docs/5-Ispitivanje.md`. Ne ponavljati kao novu obavezu.
 - [ ] 🟡 **Ručna provjera cijele aplikacije** sa svim ulogama, nakon ispravaka, i upis stvarnih rezultata u dokumentaciju.
 
 ## Baza: Ana Uzelac
 
-- [ ] 🟡 **Testni podaci za rezervacije i raspored** (`005`, popis u `TODO_upravljanje_rezervacijama_preuzimanja.md`). Tonko ih treba za ručnu provjeru.
-- [ ] 🟡 **Testni podaci za statistiku** (dopuna `005` ili zaseban `006`, popis u `TODO_statistika_izvoz_voditelj.md`).
+- [x] 🟡 **Pripremljena migracija za rezervacije i raspored:** `005_test_upravljanje_raspored_statistika.sql`. Izvršenje na razvojnoj bazi treba potvrditi prije ručne provjere.
+- [x] 🟡 **Pripremljeni podaci za statistiku:** uključeni u istu migraciju `005`; zaseban `006` nije potreban za opisani skup. Izvršenje na razvojnoj bazi još nije potvrđeno.
 
 ## Redoslijed
 

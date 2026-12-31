@@ -1,6 +1,7 @@
 import { createContext, useState, useContext, useEffect } from "react";
 import { getMe } from '../services/profileServices';
 import { useNavigate } from 'react-router-dom';
+import { SESSION_EXPIRED_EVENT } from '../services/authenticatedFetch.js';
 
 const ProfileContext = createContext();
 
@@ -15,6 +16,18 @@ export const ProfileProvider = ({ children }) => {
     const [successProfile, setSuccessProfile] = useState("");
 
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const onSessionExpired = () => {
+            setLoggedUser(defaultUser);
+            setErrorProfile('');
+            setSuccessProfile('');
+            setLoadingProfile(false);
+            navigate('/prijava?expired', { replace: true });
+        };
+        window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+        return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    }, [navigate]);
 
     useEffect(() => {
         async function loadLoggedUser() {
@@ -41,17 +54,14 @@ export const ProfileProvider = ({ children }) => {
 
                 // 3. Ako token postoji, pošalji ga na backend kroz getMe()
                 const data = await getMe();
-                if (data !== null) {
+                if (data !== null && localStorage.getItem('jwt_token') === savedToken) {
                     setLoggedUser(data);
                 }
             } catch (err) {
-                // Ako je token nevažeći ili istekao, očisti ga
-                if (err.response?.status === 401) {
-                    localStorage.removeItem('jwt_token');
-                    setLoggedUser(defaultUser);
-                    navigate('/login?expired');
+                // Autorizirani 401 obrađuje zajednički servis i događaj iznad.
+                if (err.status !== 401) {
+                    setErrorProfile(err.message);
                 }
-                setErrorProfile(err.message);
             } finally {
                 setLoadingProfile(false);
             }

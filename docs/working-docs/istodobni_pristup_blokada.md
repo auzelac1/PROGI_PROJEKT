@@ -2,7 +2,7 @@
 
 ## Problem
 
-Izrada rezervacije sastoji se od dva dijela: odabira plovila, termina i broja osoba, nakon čega se klikne "Nastavi"."Nastavi" radi provjeru je li termin slobodan i upis blokade. Nakon "Nastavi" osoba ima 10 min rezervaciju u tijeku u bazi (blokada termina), tijekom čega ima vremena odabrati željene dodatne usluge. Nakon "Potvrdi", pod uvjetom da je sve uredu (u međuvremenu nije došlo do deaktivacije ili evidentiranja nedostupnosti plovila), osobi se mijenja status rezervacije iz "U tijeku" u "Potvrđena". Problem je ako dvije osobe istovremeno kliknu "Nastavi".
+Izrada rezervacije sastoji se od dva dijela: odabira plovila, termina i broja osoba, nakon čega se klikne "Nastavi"."Nastavi" radi provjeru je li termin slobodan i upis blokade. Nakon "Nastavi" osoba ima jednu minutu rezervaciju u tijeku u bazi (blokada termina), tijekom čega ima vremena odabrati željene dodatne usluge. Nakon "Potvrdi", pod uvjetom da je sve uredu (u međuvremenu nije došlo do deaktivacije ili evidentiranja nedostupnosti plovila), osobi se mijenja status rezervacije iz "U tijeku" u "Potvrđena". Problem je ako dvije osobe istovremeno kliknu "Nastavi".
 
 ## Odluka
 

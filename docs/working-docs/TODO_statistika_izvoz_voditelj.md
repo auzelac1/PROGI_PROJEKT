@@ -117,14 +117,14 @@ Datoteke: `backend/routers/statistics.py`, `backend/main.py`, `db/migrations/`.
 
 - [x] **Klase odgovora** (gornja tablica). Commit i push čim su gotove, jer prema njima rade svi ostali (repozitorij, servis, stranica, tablice, izvoz). *(Radi se prvo.)*
 - [x] **Ruta `GET /api/statistics`** (`provjeri_ulogu("voditelj")`, `response_model=Statistics`): provjere bez baze, svaka `HTTPException(400, "poruka")`: `date_from` je prvi dan u mjesecu; `date_to` je zadnji dan u mjesecu (`date_to + timedelta(days=1)` je u novom mjesecu); početak nije nakon kraja; najviše 24 mjeseca; kraj najviše 12 mjeseci nakon tekućeg mjeseca. Zatim `get_statistics_data` (kostur u `repositories/statistics.py`: četiri pomoćne funkcije s `NotImplementedError` i glavna funkcija). **Sažetak** u ruti: `reservations`, `cancelled` i `revenue` su zbroj redaka `months`; `avg_occupancy` = zbroj `rented_days` / zbroj `days_available` plovila koja imaju dostupnih dana, a `None` kad je taj zbroj 0. Router uključiti u `main.py`. *Napravljeno:* provjere (pomoćna `convert_to_months`), `calculate_summary`, router u `main.py`; isprobano: provjere razdoblja na granicama (24 mjeseca, prosinac 2027., prijestupna veljača) i sažetak s oglednim recima (zbrojevi, `None` kod zauzetosti, prazne liste). Do upita Antonije i Nikoline ruta vraća `500` (`NotImplementedError` iz kostura).
-- [ ] **Testni podaci za statistiku** (dopuna `005` ili zaseban `006`): potvrđene rezervacije s preuzimanjem kroz više mjeseci tekuće godine (i jedan mjesec bez rezervacija); otkazane; rezervacija koja prelazi iz jednog mjeseca u drugi; nedostupnost plovila u razdoblju; **deaktivirano** plovilo s potvrđenom rezervacijom u razdoblju i jedno bez nje (ne smije se pojaviti); kategorija i usluga bez rezervacija; buduće potvrđene rezervacije (iduća godina).
+- [x] **Pripremljeni testni podaci za statistiku** (`005_test_upravljanje_raspored_statistika.sql`; izvršenje u bazi treba potvrditi): potvrđene rezervacije s preuzimanjem kroz više mjeseci tekuće godine (i jedan mjesec bez rezervacija); otkazane; rezervacija koja prelazi iz jednog mjeseca u drugi; nedostupnost plovila u razdoblju; **deaktivirano** plovilo s potvrđenom rezervacijom u razdoblju i jedno bez nje (ne smije se pojaviti); kategorija i usluga bez rezervacija; buduće potvrđene rezervacije (iduća godina).
 
 ## Backend — Antonija Gudelj
 
 Datoteka: `backend/repositories/statistics.py`. Ključevi rezultata kao u `MonthInfo` i `BoatOccupancy`. Ubraja se samo status `potvrdena` (otkazane posebno, gdje se traži); blokade „u tijeku” nigdje.
 
-- [ ] **Mjeseci** (`get_monthly`): jedan redak za **svaki** mjesec razdoblja, i bez rezervacija (`generate_series(date_from, date_to, interval '1 month')` i `LEFT JOIN`). Rezervacija pripada mjesecu svog `datum_preuzimanja` (`date_trunc('month', …)`). `reservations` = broj potvrđenih, `cancelled` = broj otkazanih, `revenue` = zbroj `cijena_uk` potvrđenih (`coalesce(…, 0)`). Poredano po mjesecu.
-- [ ] **Plovila** (`get_boat_stats`): sva **aktivna** plovila i **deaktivirana** koja imaju potvrđenu rezervaciju koja se preklapa s razdobljem. `rented_days` = zbroj dana potvrđenih rezervacija **unutar razdoblja** (obje granice uključene, rezervacija odrezana na razdoblje: `least(datum_povratka, date_to) - greatest(datum_preuzimanja, date_from) + 1`). `days_available` = broj dana razdoblja − dani nedostupnosti tog plovila unutar razdoblja (isto odrezano). `occupancy` = `rented_days::float / NULLIF(days_available, 0)`. `revenue` = zbroj `cijena_uk` potvrđenih rezervacija s **preuzimanjem** u razdoblju (opće pravilo). Luka iz `brod.id_luka`. Poredano: `occupancy` silazno (`NULLS LAST`), zatim po nazivu.
+- [x] **Mjeseci** (`get_monthly`): jedan redak za **svaki** mjesec razdoblja, i bez rezervacija (`generate_series(date_from, date_to, interval '1 month')` i `LEFT JOIN`). Rezervacija pripada mjesecu svog `datum_preuzimanja` (`date_trunc('month', …)`). `reservations` = broj potvrđenih, `cancelled` = broj otkazanih, `revenue` = zbroj `cijena_uk` potvrđenih (`coalesce(…, 0)`). Poredano po mjesecu.
+- [x] **Plovila** (`get_boat_stats`): sva **aktivna** plovila i **deaktivirana** koja imaju potvrđenu rezervaciju koja se preklapa s razdobljem. `rented_days` = zbroj dana potvrđenih rezervacija **unutar razdoblja** (obje granice uključene, rezervacija odrezana na razdoblje: `least(datum_povratka, date_to) - greatest(datum_preuzimanja, date_from) + 1`). `days_available` = broj dana razdoblja − dani nedostupnosti tog plovila unutar razdoblja (isto odrezano). `occupancy` = `rented_days::float / NULLIF(days_available, 0)`. `revenue` = zbroj `cijena_uk` potvrđenih rezervacija s **preuzimanjem** u razdoblju (opće pravilo). Luka iz `brod.id_luka`. Poredano: `occupancy` silazno (`NULLS LAST`), zatim po nazivu.
 
 ## Backend — Nikolina Žderić
 
@@ -139,7 +139,7 @@ Datoteka: `backend/repositories/statistics.py`. Ključevi rezultata kao u `Month
 - [x] `components/IzvozStatistike.jsx` (propovi: podaci iz odgovora i razdoblje): kvačice za sažetak, mjesece, plovila, kategorije i usluge; izbor formata (Excel ili CSV); gumb „Izvezi”. **XLSX**: svaka odabrana tablica zaseban list (biblioteka, npr. ExcelJS ili SheetJS). **CSV**: odabrane tablice jedna ispod druge, svaka s naslovom i praznim retkom između; razdjelnik `;`, UTF-8 s BOM-om. Brojevi kao brojevi; valuta i postotak u naslovu stupca („Prihod (€)”, „Zauzetost (%)”, vrijednost ×100); `None` kao prazna ćelija; mjesec kao tekst („srpanj 2026.”). Ime datoteke `statistika_<od>_<do>.<nastavak>` (npr. `statistika_2026-01_2026-12.xlsx`). Poruke: nijedna tablica ili nijedan format (7a); greška pri izradi datoteke (8a).
 - [ ] **Ručna provjera statistike**, prijavljen kao voditelj: zadana tekuća godina, promjena razdoblja, poruke `400` (više od 24 mjeseca, više od 12 mjeseci unaprijed), brojevi u skladu s testnim podacima, oba formata izvoza otvorena u Excelu (hrvatski znakovi, decimale). Kao admin, djelatnik i klijent ruta vraća `403`, a stranica se ne otvara.
 
-**Spajanje na stranicu — spremno za Anu B.:**
+**Spajanje na stranicu — implementirano u `Statistika.jsx`:**
 
 ```jsx
 import { getStatistics } from '../services/statisticsServices';
@@ -161,14 +161,14 @@ Izvozu predavati razdoblje **učitanih podataka**, ne nove vrijednosti filtara p
 
 ## Frontend — Ana Bartulović
 
-*(Nakon `OtkazRezervacije` i proširenja `OdabirUsluga`.)* Dok ruta nije gotova, radi se s lažnim podacima u obliku klase `Statistics`.
+Stranica sada koristi stvarni `getStatistics`, Lukine tablice i Tonkov izvoz; više ne čeka kostur ni spajanje.
 
-- [ ] `pages/Statistika.jsx` na `/statistics` (poveznica u NavBaru već postoji), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["voditelj"]}>`.
-- [ ] **Odabir razdoblja:** dva `<input type="month">` („Od mjeseca”, „Do mjeseca”) i gumb „Prikaži”. Pri otvaranju siječanj i prosinac tekuće godine i odmah zahtjev. „Do mjeseca” ima `min` = „Od mjeseca”; ako je kraj raniji od novog početka, postavlja se na početak. Pri slanju mjeseci postaju `date_from` (prvi dan) i `date_to` (zadnji dan mjeseca). Poruka iz `detail` kod `400`. Kad kraj seže iza tekućeg mjeseca, napomena da se buduće rezervacije još mogu otkazati ili promijeniti.
-- [ ] **Sažetak:** četiri broja (rezervacije, prihod, prosječna zauzetost flote, otkazane); iznosi `hr-HR` s €, zauzetost kao postotak, `None` kao „—”.
-- [ ] **Graf** (`recharts`, stupčasti, jedna os): prekidač „Prihod / Rezervacije” (zadano prihod), stupac po mjesecu iz `months`, oznake mjeseci („srp 26”), opis pri prelasku mišem; budući mjeseci (nakon tekućeg) svjetlijom bojom, uz legendu.
-- [ ] **Mjesečna tablica:** svi mjeseci, stupci mjesec („srpanj 2026.”), rezervacije, otkazane, prihod; redak „Ukupno”; budući mjeseci zasivljeni.
-- [ ] Mjesto za Lukine tablice i Tonkov izvoz (koraci 3 u podjeli).
+- [x] `pages/Statistika.jsx` na `/statistics` (poveznica u NavBaru već postoji), u `App.jsx` unutar `<ProtectedRoute allowedRoles={["voditelj"]}>`.
+- [x] **Odabir razdoblja:** dva `<input type="month">` („Od mjeseca”, „Do mjeseca”) i gumb „Prikaži”. Pri otvaranju siječanj i prosinac tekuće godine i odmah zahtjev. „Do mjeseca” ima `min` = „Od mjeseca”; ako je kraj raniji od novog početka, postavlja se na početak. Pri slanju mjeseci postaju `date_from` (prvi dan) i `date_to` (zadnji dan mjeseca). Poruka iz `detail` kod `400`. Kad kraj seže iza tekućeg mjeseca, napomena da se buduće rezervacije još mogu otkazati ili promijeniti.
+- [x] **Sažetak:** četiri broja (rezervacije, prihod, prosječna zauzetost flote, otkazane); iznosi `hr-HR` s €, zauzetost kao postotak, `None` kao „—”.
+- [x] **Graf** (`recharts`, stupčasti, jedna os): prekidač „Prihod / Rezervacije” (zadano prihod), stupac po mjesecu iz `months`, oznake mjeseci („srp 26”), opis pri prelasku mišem; budući mjeseci (nakon tekućeg) svjetlijom bojom, uz legendu.
+- [x] **Mjesečna tablica:** svi mjeseci, stupci mjesec („srpanj 2026.”), rezervacije, otkazane, prihod; redak „Ukupno”; budući mjeseci zasivljeni.
+- [x] Mjesto za Lukine tablice i Tonkov izvoz (koraci 3 u podjeli).
 
 ## Frontend — Luka Martinić
 
@@ -191,7 +191,7 @@ Isti broj znači da se može raditi istodobno.
 | 2 | Frontend | `statisticsServices.js` i izvoz (implementirano i spremno za spajanje na stranicu) | **Tonko Buncuga** |
 | 2 | Frontend | stranica `/statistics`: razdoblje, sažetak, graf, mjesečna tablica (nakon zadataka iz upravljanja) | **Ana Bartulović** |
 | 2 | Frontend | tablice plovila, kategorija i usluga (nakon `/reservations`) | **Luka Martinić** |
-| 3 | Spajanje | Ana B. umeće Lukine tablice i Tonkov izvoz; stranica s lažnih podataka prelazi na pravu rutu | **Ana B., Luka, Tonko** |
+| 3 | Spajanje | Implementirano: stranica koristi pravu rutu, Lukine tablice i Tonkov izvoz | **Ana B., Luka, Tonko** |
 | 4 | Testiranje | ručni test svog dijela | **svi** |
 | 5 | Testiranje | ručna provjera statistike kao voditelj i `403` za ostale uloge | **Tonko Buncuga** |
 

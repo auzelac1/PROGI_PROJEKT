@@ -1,3 +1,5 @@
+import { authenticatedFetch as fetch } from './authenticatedFetch.js';
+
 let API_URL = import.meta.env.VITE_API_URL;
 if (API_URL === undefined) {
     API_URL = '/api';

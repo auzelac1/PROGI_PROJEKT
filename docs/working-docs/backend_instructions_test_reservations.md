@@ -20,7 +20,7 @@ Supabase prije pokretanja upozorava na „destructive operations” (to su dvije
 | 2 | Adriana | potvrđena | +45 do +48 | druga pogođena rezervacija (drugi mail) |
 | 3 | Adriana | otkazana | +60 do +62 | ne smije biti među pogođenima |
 | 4 | Adriana | potvrđena, prošla | −20 do −14 | ne smije biti među pogođenima; zadržava luku u kojoj je ostvarena |
-| 5 | Bura | u tijeku | +20 do +25 | pogođena samo 10 minuta od pokretanja |
+| 5 | Bura | u tijeku | +20 do +25 | pogođena samo jednu minutu od pokretanja |
 | 6 | Dupin | potvrđena | −3 do 0 (završava na dan pokretanja) | rubni slučaj: najam još traje |
 
 Jugo i Maestral nemaju rezervacija i služe kao kontrolna plovila.
@@ -49,20 +49,21 @@ order by b.naziv, rez.datum_preuzimanja;
 | Adriana | promjena matične luke | odbija se (O-13), smetaju rezervacije 1 i 2 |
 | Jugo | promjena matične luke ili deaktivacija | uspijeva, plovilo nema rezervacija |
 | Maestral | deaktivacija | uspijeva, plovilo nema rezervacija |
-| Bura | deaktivacija unutar 10 min od pokretanja | `409`, pogođena rezervacija 5 (u tijeku) |
-| Bura | deaktivacija nakon 10 min | nema pogođenih, blokada je istekla |
-| Dupin | deaktivacija | `409`, pogođena rezervacija 6 (rubni slučaj: povratak je danas, najam još traje) |
+| Bura | deaktivacija unutar 1 min od pokretanja | `409`, pogođena rezervacija 5 (u tijeku) |
+| Bura | deaktivacija nakon 1 min | nema pogođenih, blokada je istekla |
+| Dupin | deaktivacija | nema budućih pogođenih rezervacija, deaktivacija uspijeva; rezervacija 6 ostaje potvrđena jer najam još traje, bez maila o otkazu |
+| Dupin | promjena matične luke dok najam traje | odbija se s `409` prema O-13; rezervacija 6 sprječava premještaj |
 | Adriana | javna pretraga od danas+30 do danas+36 | Adriana nije u rezultatima |
 
 Nakon testa koji stvarno otkaže rezervacije ili deaktivira plovilo, ponovno pokrenuti skriptu da se rezervacije vrate. Deaktivirano plovilo ili upisanu nedostupnost skripta **ne vraća**; to treba poništiti ručno (aktivirati plovilo, obrisati redak iz `nedostupnost`).
 
 ## Rezervacija u tijeku
 
-Klijent smije imati samo jednu rezervaciju u tijeku (`rezervacija_jedna_u_tijeku`), pa postoji samo jedna (5, Bura). Ona vrijedi samo 10 minuta od pokretanja skripte, pa je obično već istekla. Prije testa je osvježiti:
+Klijent smije imati samo jednu rezervaciju u tijeku (`rezervacija_jedna_u_tijeku`), pa postoji samo jedna (5, Bura). Ona vrijedi samo jednu minutu od pokretanja skripte, pa je obično već istekla. Prije testa je osvježiti:
 
 ```sql
 update rezervacija set vrijeme_nastanak = now()
 where status = 'u tijeku' and id_brod = (select id_brod from brod where naziv = 'Bura');
 ```
 
-Istek blokade testira se tako da se deaktivacija Bure pokuša više od 10 minuta nakon osvježavanja.
+Istek blokade testira se tako da se deaktivacija Bure pokuša više od jedne minute nakon osvježavanja.

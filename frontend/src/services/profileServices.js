@@ -1,4 +1,6 @@
-let API_URL = import.meta.env.VITE_API_URL;
+import { authenticatedFetch as fetch } from './authenticatedFetch.js';
+
+let API_URL = import.meta.env?.VITE_API_URL;
 if (API_URL === undefined) {
     API_URL = "/api";
 }
@@ -19,7 +21,9 @@ export async function getMe() {
     }
 
     if (!response.ok) {
-        throw new Error("Korisnik nije prijavljen.");
+        const error = new Error("Korisnik nije prijavljen.");
+        error.status = response.status;
+        throw error;
     }
 
     return await response.json();

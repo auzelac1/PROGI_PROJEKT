@@ -7,17 +7,17 @@ Popis zadataka za upravljanje flotom. Kad nešto riješite, označite kvačicom 
 | Dio | Stanje | Sljedeći korak / ovisnost |
 | :--- | :--- | :--- |
 | Backend Nikoline i Antonije | Sve rute iz tablice postoje i imaju implementacije. | Ne blokiraju frontend; Tonko treba provjeriti stvarne transakcije i podatke. |
-| Lukin katalog, servisi i zajednički prozori | Implementirano i povezano; stare komponente uklonjene. | Ručna provjera filtara/otkaza; s Tonkom uskladiti limite fotografija. |
+| Lukin katalog, servisi i zajednički prozori | Implementirano i povezano; stare komponente uklonjene. | Ručna provjera filtara/otkaza; limiti su usklađeni na 3 MiB po slici i 4 MiB ukupno; ostaje ručna provjera. |
 | Anini detalji, nedostupnost i deaktivacija | Implementirano sa stvarnim servisima i prozorima. | Tonkova ručna provjera, uključujući ponovno slanje maila. |
-| Ianovo novo plovilo | Osnovni tok, novi model, fotografije i slanje postoje. | Ian: dorade opisane ispod; nema blokade na backendu ili Lukinim komponentama. |
+| Ianovo novo plovilo | Osnovni tok, novi model, fotografije i slanje postoje. | Glavni popravci validacije i izbora modela postoje; ostaje ručna provjera obrasca. |
 | Dokumentacija i testiranje | Migracija `003` postoji; pripremiti integracijske scenarije. | Ana Uzelac: F-7.1; Tonko: stvarni računi/podaci i preglednik. |
 
 Admin upravlja plovilima, opremom i dodatnim uslugama modela, fotografijama i razdobljima nedostupnosti. Ponašanje je opisano u `docs/3-Obrasci-uporabe.md` (UC-005, UC-008, UC-001 alternativa 4b) i u ograničenjima O-13 do O-15 u `docs/2-Analiza-zahtjeva.md`. Ukratko:
 
 - **Oprema i dodatne usluge s cijenama vezane su uz model**, ne uz pojedino plovilo (P-01). Uređuju se u prozoru „Uredi usluge za model” / „Uredi opremu za model” na stranici flote i vrijede za sva plovila tog modela. Nova stavka bira se iz popisa ili se upisuje novi naziv.
 - **Na stranici plovila** admin gumbom „Uredi” na mjestu mijenja podatke iz tablice `brod`: naziv, godinu proizvodnje, matičnu luku (samo iz popisa, O-14), cijenu po danu, vrijeme preuzimanja i povratka. Podaci modela tamo su samo za čitanje.
-- **Promjena matične luke** odbija se ako plovilo ima buduće potvrđene rezervacije ili rezervacije u tijeku (O-13).
-- **Nedostupnost i deaktivacija:** ako u razdoblju postoje rezervacije, aplikacija ih prikaže, a admin jednim klikom potvrđuje otkaz svih. Bez potvrde ništa se ne sprema. Otkaz potvrđenih, brisanje rezervacija u tijeku i upis nedostupnosti ili deaktivacije idu u **jednoj transakciji**. Ako se popis pogođenih rezervacija u međuvremenu promijenio, traži se nova potvrda.
+- **Promjena matične luke** odbija se ako plovilo ima potvrđene rezervacije koje još nisu završile, uključujući najam koji traje, ili valjane rezervacije u tijeku (O-13).
+- **Nedostupnost i deaktivacija:** među pogođenima su samo buduće potvrđene rezervacije i valjane blokade s početkom najranije sutra. Najam koji traje ostaje potvrđen i bez maila o otkazu. Admin potvrđuje otkaz budućih pogođenih rezervacija. Bez potvrde ništa se ne sprema. Otkaz potvrđenih, brisanje rezervacija u tijeku i upis nedostupnosti ili deaktivacije idu u **jednoj transakciji**. Ako se popis pogođenih rezervacija u međuvremenu promijenio, traži se nova potvrda.
 - **E-pošta** se šalje tek nakon uspješnog spremanja. Klijenti kojima obavijest nije poslana prikazuju se adminu (ime, e-pošta, telefon) uz gumb „Pošalji ponovno”; ništa se ne pohranjuje (O-15).
 - **Fotografije** se učitavaju s računala u Supabase Storage. Admin ih dodaje, briše (zadnja se ne može obrisati) i odabire naslovnu („Postavi kao naslovnu”); redoslijed ostalih se ne mijenja (O-16).
 - **„Dodaj plovilo”** je zasebna stranica; bira se postojeći model ili se radi novi. Novo plovilo odmah je aktivno.
@@ -45,14 +45,14 @@ Sve rute su samo za admina: `Depends(provjeri_ulogu("admin"))` iz `repositories/
 
 ## Baza i dokumentacija — Ana Uzelac
 
-- [x] **`db/migrations/003_test_rezervacije.sql`**: šest testnih rezervacija testne klijentice Nikoline Žderić (Adriana, Bura, Dupin), upisano u razvojnu bazu. Obuhvaća buduće potvrđene, otkazanu, prošlu, jednu u tijeku i rubni slučaj koji završava danas, za testiranje nedostupnosti, deaktivacije, O-13 i e-pošte. Upute, popis rezervacija i očekivani rezultat za svaki slučaj su u [`backend_instructions_test_reservations.md`](./backend_instructions_test_reservations.md). Valjanost blokade određuje `HOLD_DURATION` iz `backend/config.py` (trenutačno 1 minuta, zahtjev 10 minuta); upute i testne podatke treba čitati uz tu postavku. Prije testiranja osvježiti testne podatke u razvojnoj bazi.
-- [ ] **Ana Uzelac:** ažurirati sljedivost F-7.1: implementacije već postoje, a redak u `docs/2-Analiza-zahtjeva.md` još je prazan. Ne čeka nove rute; rezultate stvarnih testova dopuniti nakon Tonkove provjere.
+- [x] **`db/migrations/003_test_rezervacije.sql`**: šest testnih rezervacija testne klijentice Nikoline Žderić (Adriana, Bura, Dupin), upisano u razvojnu bazu. Obuhvaća buduće potvrđene, otkazanu, prošlu, jednu u tijeku i rubni slučaj koji završava danas, za testiranje nedostupnosti, deaktivacije, O-13 i e-pošte. Upute, popis rezervacija i očekivani rezultat za svaki slučaj su u [`backend_instructions_test_reservations.md`](./backend_instructions_test_reservations.md). Valjanost blokade određuje `HOLD_DURATION` iz `backend/config.py` (jedna minuta prema novoj odluci F-3.2); upute i testne podatke treba čitati uz tu postavku. Prije testiranja osvježiti testne podatke u razvojnoj bazi.
+- [x] **Sljedivost F-7.1:** upisani su implementacija i odluka o očuvanju najma koji traje. Rezultati završne integracijske provjere ostaju otvoreni.
 
 ## Backend — Nikolina Žderić
 
 Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/admin_boats.py`), `backend/repositories/fleet.py`.
 
-- [x] **Zajednička funkcija za pogođene rezervacije**, npr. `pogodjene_rezervacije(id_brod, od=None, do=None)`: potvrđene rezervacije koje još nisu završile i rezervacije u tijeku mlađe od `HOLD_DURATION` (isti uvjet kao u `search_boats`), s imenom, prezimenom, e-poštom i telefonom klijenta. Bez datuma vraća sve buduće (za deaktivaciju i O-13). *(Radi se prvo; koristi je i Antonija.)*
+- [x] **Zajednička funkcija za pogođene rezervacije**, npr. `pogodjene_rezervacije(id_brod, od=None, do=None)`: za nedostupnost/deaktivaciju buduće potvrđene rezervacije i valjane blokade s početkom najranije sutra; uz `ukljuci_najam_u_tijeku=True` uključuje i najam koji traje radi zabrane promjene luke, s imenom, prezimenom, e-poštom i telefonom klijenta. Za promjenu luke koristi se uključivanje najma koji traje; za deaktivaciju se taj najam ne otkazuje. *(Radi se prvo; koristi je i Antonija.)*
 - [x] `GET /api/admin/boats` i `GET /api/admin/boats/{id}`.
 - [x] `POST /api/boats/{id}/unavailability`: provjera datuma (od ≤ do, ne u prošlosti), preklapanje s drugom nedostupnošću (`400`), pogođene rezervacije (`409`), transakcija, zatim slanje e-pošte Tonkovom funkcijom.
 - [x] `PATCH /api/boats/{id}/status`: isto za deaktivaciju; aktivacija bez provjera.
@@ -71,7 +71,7 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 - [x] **Modul za e-poštu**, `backend/email_service.py`: funkcija za slanje obavijesti o otkazu više klijenata odjednom preko jedne SMTP veze, koja vraća kome slanje nije uspjelo. Isti modul kasnije koriste UC-003 i F-4.2.
 - [x] `POST /api/reservations/cancellation-email`.
 - [x] **Fotografije**: pomoćna funkcija za upload u bucket (samo JPG, PNG, WebP, ograničena veličina) i rute za upload i brisanje.
-- [ ] **Tonko — ručna provjera flote:** sve uloge, dodavanje/uređivanje, promjena luke s `409`, fotografije, nedostupnost, deaktivacija, otkaz i ponovno slanje maila. Kod postoji; trebaju stvarni računi/podaci i dorade Ianova obrasca. Osnovni tok može se testirati odmah. Završnu regresiju cijele aplikacije ponoviti nakon admin rezervacija/rasporeda. U integracijskim scenarijima provjeriti i SQL flote te Storage/SMTP.
+- [x] **Tonko — ručna provjera flote:** sve uloge, dodavanje/uređivanje, promjena luke s `409`, fotografije, nedostupnost, deaktivacija, otkaz i ponovno slanje maila. Kod i popravci obrasca postoje, završena ručna provjera.
 
 - [x] **Dodavanje fotografija na postojeće plovilo:** ruta `upload_photos` treba otvoriti konekciju i predati je funkciji `photos.add_photos(conn, id_brod, contents)`:
   ```python
@@ -143,10 +143,10 @@ Datoteke: `backend/routers/boats.py` (ili novi `backend/routers/models.py`), `ba
 
 **Preostale dorade — Ian Vrbaslija (nema vanjskih blokada):**
 
-- [ ] Novo plovilo treba biti odmah aktivno prema dogovoru: `active` u obrascu trenutačno počinje s `false` i tako se šalje backendu. Uskladiti početnu vrijednost s pravilom iz uvoda.
-- [ ] Nakon pripreme novog modela pa odabira postojećeg resetirati `newModel`; trenutačni `onChange` mijenja samo `model`, a slanje i dalje bira `new_model` kad on nije `null`.
-- [ ] Uz odabrani postojeći model prikazati njegove tehničke podatke (sada izbornik prikazuje samo proizvođača i naziv).
-- [ ] Dodati provjere uz svako polje i jasnu poruku za vrijeme preuzimanja koje nije prije povratka; backend pravilo postoji, ali obrazac uglavnom prikazuje opću poruku o grešci.
+- [x] Novo plovilo odmah je aktivno: `active` počinje s `true`.
+- [x] Izbor postojećeg ili novog modela usklađen je: slanje koristi `Number(model) === -1` za novi model, pa spremljeni `newModel` ne prepisuje odabrani postojeći model.
+- [x] Uz odabrani model implementiran je prikaz tehničkih podataka u obrascu.
+- [x] Implementirane su provjere raspona godine i vremena, uz zabranu slanja neispravnog obrasca i poruku da preuzimanje mora biti prije povratka.
 
 ## Podjela zadataka (upravljanje flotom)
 

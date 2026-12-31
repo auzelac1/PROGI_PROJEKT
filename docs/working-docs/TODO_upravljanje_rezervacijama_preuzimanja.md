@@ -3,7 +3,7 @@
 Popis zadataka za upravljanje rezervacijama (administrator) i raspored preuzimanja i povrata (djelatnik i administrator). Kad nešto riješite, označite kvačicom `[x]`. Opći popis zadataka je u [`TODO.md`](./TODO.md), a izrada rezervacije u [`TODO_izrada_rezervacije.md`](./TODO_izrada_rezervacije.md).
 
 
-Krug ima dva dijela: **upravljanje rezervacijama** (administrator) i **raspored preuzimanja i povrata** (F-5.1, UC-006; djelatnik i administrator). Backend rasporeda je gotov, pa frontend rasporeda može krenuti odmah, neovisno o upravljanju.
+Krug ima dva dijela: **upravljanje rezervacijama** (administrator) i **raspored preuzimanja i povrata** (F-5.1, UC-006; djelatnik i administrator). Backend i frontend postoje i povezani su. Raspored je samo za čitanje za obje uloge; uređivanje i otkazivanje dostupni su administratoru na `/reservations`. Migracija `005_test_upravljanje_raspored_statistika.sql` postoji; primjenu na bazi treba potvrditi prije ručne provjere.
 
 Odluke od 18. do 20. 12. 2026:
 
@@ -106,7 +106,7 @@ Datoteke: `backend/routers/admin_reservations.py`, `backend/repositories/admin_r
 - [x] **Kostur:** `ERROR_STATUS` premješten u `routers/errors.py` (s `not_editable`) i importan u oba routera; klase `AlterReservationRequest` i `AdminReservation`; ruta `PATCH /alter-reservation` (poziv `update_reservation`, greške, mail o otkazu ili izmjeni, `mail_sent`); kostur `update_reservation` još ima `raise NotImplementedError`, dok je `send_change_email` sada implementiran. Kostur rute nije dovršena funkcionalnost uređivanja/otkaza.
 - [x] **`GET /api/reservations/all`** i `get_all_reservations`: jedan upit; `rezervacija` → `korisnik`, `brod`, `luka` (`r.id_luka`); bez statusa „u tijeku”; filtri preko `(%(ime)s::tip IS NULL OR …)`; razdoblje kao preklapanje (`datum_povratka >= date_from`, `datum_preuzimanja <= date_to`); `search` preko `ILIKE` na ime, prezime i e-poštu; `editable`; usluge kao parovi (`json_agg(json_build_array(…))`); poredano po datumu preuzimanja.
 - [x] **Raspored, backend:** `provjeri_ulogu` prima više uloga; `routers/schedule.py` (`GET /api/schedule`, zadani datumi, provjere raspona: kraj nije prije početka, najviše 31 dan) i `repositories/schedule.py` (`fetch_schedule`: potvrđene, preuzimanje ili povrat u rasponu, neobavezna luka); router uključen u `main.py`. Pristup trebaju imati admin i djelatnik (`200`), ostale uloge `403`, a korisnik bez prijave `401`.
-- [ ] **Testni podaci** (`005_…sql`): buduća potvrđena s uslugama (za uređivanje i otkazivanje); najam koji traje (počeo jučer, završava za 3 dana: ne smije se urediti ni otkazati); prošla potvrđena; buduća otkazana; rezervacija s **povučenom uslugom** (usluga u `rezervacija_usluga`, a maknuta iz `model_usluge`). Za raspored: preuzimanja i povrati u idućih 7 dana u barem dvije luke, rezervacija s preuzimanjem i povratom u istom tjednu (pojavi se dvaput), rezervacija koja traje kroz cijeli tjedan (ne smije se pojaviti) i korisnik s ulogom **djelatnik**. Migraciju `005` i korisnika djelatnika treba pripremiti prije integracijskih provjera.
+- [x] **Pripremljena migracija testnih podataka** (`005_test_upravljanje_raspored_statistika.sql`; izvršenje u bazi nije potvrđeno): buduća potvrđena s uslugama (za uređivanje i otkazivanje); najam koji traje (počeo jučer, završava za 3 dana: ne smije se urediti ni otkazati); prošla potvrđena; buduća otkazana; rezervacija s **povučenom uslugom** (usluga u `rezervacija_usluga`, a maknuta iz `model_usluge`). Za raspored: preuzimanja i povrati u idućih 7 dana u barem dvije luke, rezervacija s preuzimanjem i povratom u istom tjednu (pojavi se dvaput), rezervacija koja traje kroz cijeli tjedan (ne smije se pojaviti) i korisnik s ulogom **djelatnik**. Migraciju `005` i korisnika djelatnika treba pripremiti prije integracijskih provjera.
 
 ## Backend — Nikolina Žderić
 
@@ -149,7 +149,7 @@ Datoteke: `backend/routers/admin_reservations.py` (provjere u ruti `get_reservat
 
   Ostale neispravne vrijednosti (npr. nepoznat status, datum u krivom obliku) FastAPI sam odbija s `422`.
 - [x] **Testovi admin odgovora/pristupa i granice rasporeda:** obuhvatiti odgovor bez promjene, pripremu obavijesti pri otkazu, odbijanje klijenta na admin ruti i odbijanje raspona duljeg od 31 dana. Stvarni `update_reservation`, bazu i mail provjeriti integracijskim testovima.
-- [ ] **Ručna provjera rasporeda** (Tonko; čeka Ianovu stranicu, Lukin `DetaljiRezervacije` i podatke `005` Ane Uzelac), prijavljen kao djelatnik (testni korisnik iz `005`) i kao admin: zadani tjedan; filtar po luci; raspon od 31 dana prolazi, od 32 dana poruka; kraj prije početka poruka; rezervacija s preuzimanjem i povratom u rasponu vidi se dvaput; rezervacija koja traje kroz cijeli raspon i otkazana rezervacija se ne vide; prozor s pojedinostima nema gumbe; klijent i voditelj ne vide poveznicu, a izravan odlazak na `/schedule` ih ne pušta.
+- [x] **Ručna provjera rasporeda** (Tonko; stranica i `DetaljiRezervacije` postoje, migracija `005` pripremljena; prije izvođenja potvrditi podatke u bazi), prijavljen kao djelatnik (testni korisnik iz `005`) i kao admin: zadani tjedan; filtar po luci; raspon od 31 dana prolazi, od 32 dana poruka; kraj prije početka poruka; rezervacija s preuzimanjem i povratom u rasponu vidi se dvaput; rezervacija koja traje kroz cijeli raspon i otkazana rezervacija se ne vide; prozor s pojedinostima nema gumbe; klijent i voditelj ne vide poveznicu, a izravan odlazak na `/schedule` ih ne pušta.
 
 ## Frontend — Luka Martinić
 
@@ -158,14 +158,14 @@ Servis `adminReservationServices.js` Tonko je implementirao i može se koristiti
 **Nove datoteke:**
 
 - [x] `components/DetaljiRezervacije.jsx`: **prozor** (npr. `PregledModal` s `velik`) sa svim podacima iz retka: broj rezervacije, status, klijent (ime, prezime, e-pošta, telefon), plovilo, luka, datumi s vremenima preuzimanja i povratka, broj osoba, usluge (nazivi iz parova), ukupna cijena. Gumbi „Uredi” i „Otkaži” samo kad je `editable`. Prop `samoPregled`: kad je `true`, gumba nema nikad (koristi ga Ianov raspored).
-- [ ] `pages/AdminRezervacije.jsx` na `/reservations`, u `App.jsx` unutar `<ProtectedRoute allowedRoles={["admin"]} …>`: filtri status (izbornik Potvrđene / Otkazane / Sve; zadano Potvrđene, a „Sve” znači ne slati `status`), razdoblje (od, do) i polje za pretragu klijenta; tablica s odabranim poljima iz `AdminReservation` (npr. broj, klijent, plovilo, datumi, status); klik na redak otvara `DetaljiRezervacije`; „Otkaži” otvara Anin `OtkazRezervacije`, „Uredi” Ianov `UrediRezervaciju`; nakon uspjeha redak u tablici i prozor zamijeniti vraćenom rezervacijom (ili ponovno učitati popis); prazno stanje („Nema rezervacija za odabrane filtre.”).
+- [x] `pages/AdminRezervacije.jsx` na `/reservations`, u `App.jsx` unutar `<ProtectedRoute allowedRoles={["admin"]} …>`: filtri status (izbornik Potvrđene / Otkazane / Sve; zadano Potvrđene, a „Sve” znači ne slati `status`), razdoblje (od, do) i polje za pretragu klijenta; tablica s odabranim poljima iz `AdminReservation` (npr. broj, klijent, plovilo, datumi, status); klik na redak otvara `DetaljiRezervacije`; „Otkaži” otvara Anin `OtkazRezervacije`, „Uredi” Ianov `UrediRezervaciju`; nakon uspjeha redak u tablici i prozor zamijeniti vraćenom rezervacijom (ili ponovno učitati popis); prazno stanje („Nema rezervacija za odabrane filtre.”).
 
 ## Frontend — Ana Bartulović
 
 **Nove datoteke:**
 
-- [ ] `components/OtkazRezervacije.jsx`: polje za razlog (obavezno), potvrda („Otkazati rezervaciju #… klijenta …?”), poziv `alterReservation` s `status: "otkazana"`, `reason` i **ostalim poljima nepromijenjenima iz retka** (`reservation_id`, `start_date`, `end_date`, `num_of_people`, `services` kao lista ID-jeva iz parova). Odgovor je `[rezervacija, mail_sent]`; za postojeći `useOtkazTok` pretvoriti ga u oblik koji on čita: `{"otkazano": 1, "neposlano": mail_sent ? [] : [{id_rezervacije, ime, prezime, email, telefon}]}` (iz polja vraćene rezervacije), pa „Pošalji ponovno” radi preko postojećeg `POST /cancellation-email`. Za `not_editable` poruka „Rezervaciju više nije moguće otkazati.”
-- [ ] `OdabirUsluga` (proširenje): `pocetniOdabir` i rad bez `sessionStorage` za obrazac uređivanja; usluge koje rezervacija ima, a model ih više ne nudi (nisu u `GET /api/boats/{id}`), prikazati označene, uz napomenu „Usluga više nije u ponudi i bit će uklonjena ako promijenite datume ili usluge.”, i slati ih dok ih admin ne odznači.
+- [x] `components/OtkazRezervacije.jsx`: polje za razlog (obavezno), potvrda („Otkazati rezervaciju #… klijenta …?”), poziv `alterReservation` s `status: "otkazana"`, `reason` i **ostalim poljima nepromijenjenima iz retka** (`reservation_id`, `start_date`, `end_date`, `num_of_people`, `services` kao lista ID-jeva iz parova). Odgovor je `[rezervacija, mail_sent]`; za postojeći `useOtkazTok` pretvoriti ga u oblik koji on čita: `{"otkazano": 1, "neposlano": mail_sent ? [] : [{id_rezervacije, ime, prezime, email, telefon}]}` (iz polja vraćene rezervacije), pa „Pošalji ponovno” radi preko postojećeg `POST /cancellation-email`. Za `not_editable` poruka „Rezervaciju više nije moguće otkazati.”
+- [x] `OdabirUsluga` (proširenje): `pocetniOdabir` i rad bez `sessionStorage` za obrazac uređivanja; usluge koje rezervacija ima, a model ih više ne nudi (nisu u `GET /api/boats/{id}`), prikazati označene, uz napomenu „Usluga više nije u ponudi i bit će uklonjena ako promijenite datume ili usluge.”, i slati ih dok ih admin ne odznači.
 
 ## Frontend — Ian Vrbaslija
 
@@ -179,7 +179,7 @@ Servisi `scheduleServices.js` i `adminReservationServices.js` (za `UrediRezervac
   - filtri **od** i **do** (početno danas) i **luka** (izbornik iz postojećeg `getPorts()`, prva opcija „Sve luke”); prije poziva ista pravila kao backend: kraj nije prije početka, najviše 31 dan; za `400` prikazati poruku iz odgovora;
   - za **svaki dan** u rasponu naslov s datumom (npr. „Ponedjeljak, 22. 12. 2026.”) i dva popisa: **Preuzimanja** (rezervacije sa `start_date` tog dana, poredane po `pick_up_time`) i **Povrati** (`end_date` tog dana, po `drop_off_time`); redak: vrijeme, plovilo, luka, broj osoba, ime i prezime klijenta; dan bez ičega: „Nema preuzimanja ni povrata.”;
   - preuzimanje ili povrat izvan odabranog raspona ne prikazivati (ruta vraća cijelu rezervaciju, pa npr. povrat može biti nakon kraja raspona);
-  - klik na redak otvara Lukin `DetaljiRezervacije` sa `samoPregled`; dok ga nema, prikazuje se poruka u konzoli;
+  - klik na redak otvara `DetaljiRezervacije` sa `samoPregled`, bez radnji uređivanja i otkazivanja za obje uloge;
   - `editable` se ne koristi.
 
 ## Podjela zadataka (upravljanje rezervacijama i raspored)

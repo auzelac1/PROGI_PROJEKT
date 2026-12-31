@@ -135,7 +135,7 @@ Tablica `REZERVACIJA_USLUGA` vezana je uz rezervaciju, a time i uz konkretan bro
 - Isti brod može krenuti na novi najam najranije dan nakon povratka.
 - Završene i otkazane rezervacije ostaju u bazi radi statistike.
 - Potvrđena rezervacija prikazuje se kao završena čim prođe vrijeme povrata. To se računa pri svakom upitu i ne zapisuje se u bazu.
-- Blokada termina traje 10 minuta. Istek se računa programski kao `vrijeme_nastanak + 10 minuta`.
+- Blokada termina traje jednu minutu. Istek se računa programski kao `vrijeme_nastanak + 1 minuta`.
 - Istekle blokade brišu se iz tablice. Isto vrijedi i kad klijent odabere „Odustani“ na rezervaciji u tijeku.
 - Ako se rezervacija naknadno ne mijenja, ostaje kakva jest: promjena cjenika ili povlačenje usluge iz ponude ne mijenjaju njezin ukupan iznos ni odabrane dodatne usluge.
 - Administrator smije mijenjati datume, dodatne usluge i broj osoba na rezervaciji te je otkazati. Novi datumi ne smiju se preklapati s postojećim rezervacijama ni razdobljima nedostupnosti, a broj osoba ne smije prelaziti kapacitet modela. Mijenjati i otkazati može se samo potvrđena rezervacija koja još nije završena.
@@ -157,7 +157,7 @@ Tablica `REZERVACIJA_USLUGA` vezana je uz rezervaciju, a time i uz konkretan bro
 
 U tablici se vode samo privremene nedostupnosti. Brod koji je trajno izvan flote ne upisuje se ovdje, nego mu se u tablici `BROD` atribut `aktivan` postavlja na `false`.
 
-Zauzetost broda provjerava se u tablicama `REZERVACIJA` i `NEDOSTUPNOST`. Termin je zauzet ako za njega postoji potvrđena rezervacija, rezervacija „u tijeku“ mlađa od 10 minuta ili razdoblje nedostupnosti. Način zaštite od istodobnih upisa određuje se u implementaciji.
+Zauzetost broda provjerava se u tablicama `REZERVACIJA` i `NEDOSTUPNOST`. Termin je zauzet ako za njega postoji potvrđena rezervacija, rezervacija „u tijeku“ mlađa od jedne minute ili razdoblje nedostupnosti. Način zaštite od istodobnih upisa određuje se u implementaciji.
 
 Kad administrator unese nedostupnost, sustav prikazuje potvrđene rezervacije koje se s njom preklapaju. Nakon njegove potvrde nedostupnost se sprema, a te se rezervacije otkazuju odjednom i klijenti dobivaju e-poštu.
 
