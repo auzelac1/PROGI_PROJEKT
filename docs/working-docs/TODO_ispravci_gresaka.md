@@ -41,9 +41,9 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
 
 ## Frontend: Luka Martinić
 
-- [ ] 🟡 **Obrisana cijena usluge postaje 0 €** (`components/ModelStavkeEditor.jsx:72`). `Number('')` daje 0, pa se usluga može spremiti kao besplatna. Prazno polje ostaviti praznim i ne dopustiti spremanje dok se cijena ne upiše.
-- [ ] 🟡 **Ograničenje fotografija** (`components/PhotoEditor.jsx:8` i `:70`). Ukupno je dopušteno 5 MiB, a backend prima najviše 4 MiB. Promijeniti i vrijednost i poruku na 4 MiB.
-- [ ] 🟡 **Mobitel i tablet:** proći glavne stranice na 375 px i 768 px (upute u `TODO.md`, „Responzivnost”).
+- [x] 🟡 **Obrisana cijena usluge postaje 0 €** (`components/ModelStavkeEditor.jsx:72`). `Number('')` daje 0, pa se usluga može spremiti kao besplatna. Prazno polje ostaviti praznim i ne dopustiti spremanje dok se cijena ne upiše.
+- [x] 🟡 **Ograničenje fotografija** (`components/PhotoEditor.jsx:8` i `:70`). Ukupno je dopušteno 5 MiB, a backend prima najviše 4 MiB. Promijeniti i vrijednost i poruku na 4 MiB.
+- [x] 🟡 **Mobitel i tablet:** proći glavne stranice na 375 px i 768 px (upute u `TODO.md`, „Responzivnost”).
 
 ## Backend: Antonija Gudelj
 
