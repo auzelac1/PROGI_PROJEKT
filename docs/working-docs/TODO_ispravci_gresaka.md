@@ -22,7 +22,7 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
   - *Provjera:* otvoriti admina pa klijenta, oba bez telefona, i spremiti bez promjena; klijent ostaje `klijent`.
 - [x] 🔴 **Novo plovilo prolazi s neispravnom godinom ili vremenom** (`pages/NovoPlovilo.jsx:68-73`). Uz provjeru raspona sati i godine dodati `valid = false`. U retku 65 poruka treba glasiti „**prije** vremena povratka”.
 - [x] 🟡 **Povratak na novi model ne radi** (`pages/NovoPlovilo.jsx:93`). Izbornik vraća tekst `"-1"`, a uspoređuje se s brojem `-1`, pa spremanje ne uspije nakon odabira postojećeg modela i povratka na novi.
-- [ ] 🟡 **Prikazati poruku kad model već postoji** (`pages/NovoPlovilo.jsx:128`, `catch` u `handleAddBoat`). Stranica za svaku grešku piše „Dogodila se greška prilikom dodavanja plovila.” Nakon Nikolinina ispravka backend za postojeći model vraća `409` s porukom u `detail`, pa je treba prikazati:
+- [x] 🟡 **Prikazati poruku kad model već postoji** (`pages/NovoPlovilo.jsx:128`, `catch` u `handleAddBoat`). Stranica za svaku grešku piše „Dogodila se greška prilikom dodavanja plovila.” Nakon Nikolinina ispravka backend za postojeći model vraća `409` s porukom u `detail`, pa je treba prikazati:
   ```jsx
   setErrorMsg(error.status === 409 ? error.data.detail : "Dogodila se greška prilikom dodavanja plovila.");
   ```

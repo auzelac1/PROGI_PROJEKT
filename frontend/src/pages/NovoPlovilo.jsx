@@ -128,7 +128,7 @@ function NovoPlovilo() {
                 const response = await createBoat(requestBody);
                 navigate(`/plovila/${response['basics'].id_brod}`);
             } catch (error) {
-                setErrorMsg("Dogodila se greška prilikom dodavanja plovila.");
+                setErrorMsg(error.status === 409 ? error.data.detail : "Dogodila se greška prilikom dodavanja plovila.");
                 setError((attempt) => attempt + 1);
             } finally {
                 setAddingBoat(false);
