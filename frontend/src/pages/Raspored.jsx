@@ -1,22 +1,14 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PublicHeader from "../components/PublicHeader";
 import PublicFooter from "../components/PublicFooter";
-import { useEffect } from "react";
 import { getPorts } from "../services/fleetServices";
 import { addDays, format, isSameDay } from "date-fns";
 import Ucitavanje from "../components/Ucitavanje";
 import { getSchedule } from "../services/scheduleServices";
 import { hr } from 'date-fns/locale';
 import DetaljiRezervacije from "../components/DetaljiRezervacije";
-import { useProfileContext } from "../contexts/ProfileContext";
-import UrediRezervaciju from "../components/UrediRezervaciju";
-import Alert from "../components/Alert";
-import OtkazRezervacije from "../components/OtkazRezervacije";
 
 function Raspored() {
-
-    const {loggedUser} = useProfileContext();
-
     const [dateFrom, setDateFrom] = useState(format(new Date(), 'yyyy-MM-dd'));
     // Logičnije mi je da se prikazuju preuzimanja i povratci samo
     // za današnji dan jer za razdoblje od 7 dana broj preuzimanja i
@@ -30,23 +22,17 @@ function Raspored() {
     const [error, setError] = useState(false);
 
     const [showReservation, setShowReservation] = useState(false);
-    const [editReservation, setEditReservation] = useState(false);
 
     useEffect(() => {
         getPorts().then((ports) => {
             setPorts(ports);
         }).catch(() => {});
-    }, [])
+    }, []);
 
     const [preuzimanja, setPreuzimanja] = useState([]);
     const [povratci, setPovratci] = useState([]);
     const [preostalaPreuzimanja, setPreostalaPreuzimanja] = useState([]);
     const [preostaliPovratci, setPreostaliPovratci] = useState([]);
-
-    const [spremljenoStatus, setSpremljenoStatus] = useState([]);
-
-    const [otkazivanje, setOtkazivanje] = useState(false);
-    const [osvjezi, setOsvjezi] = useState(0); 
 
     useEffect(() => {
         /*
@@ -67,11 +53,11 @@ function Raspored() {
             let dropoffs = reservations.sort((a, b) => new Date(a.end_date) > new Date(b.end_date) ? 1 : new Date(a.end_date) < new Date(b.end_date) ? -1 : a.drop_off_time > b.drop_off_time ? 1 : -1).filter((r) => new Date(r.end_date) <= new Date(dateTo));
             setPovratci(dropoffs);
             setPreostaliPovratci(dropoffs.filter((r) => r.end_date !== format(new Date(), "yyyy-MM-dd") || r.drop_off_time > format(new Date(), "HH:mm:ss")));
-        }).catch((e) => {
+        }).catch(() => {
             //console.log(e);
             setError(true);
         }).finally(() => setLoading(false));
-    }, [osvjezi])
+    }, []);
 
     function handleFilter(e) {
         e.preventDefault();
@@ -85,7 +71,7 @@ function Raspored() {
             setPovratci(dropoffs);
             setPreostaliPovratci(dropoffs.filter((r) => r.end_date !== format(new Date(), "yyyy-MM-dd") || r.drop_off_time > format(new Date(), "HH:mm:ss")));
             setLoading(false);
-        }).catch((e) => {
+        }).catch(() => {
             setError(true);
         }).finally(() => setLoading(false));
     }
@@ -97,7 +83,6 @@ function Raspored() {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h1 className="my-0">Raspored preuzimanja i povrata</h1>
             </div>
-            {spremljenoStatus.length === 2 && <Alert alertText={(spremljenoStatus[1] === true ? 'Izmjene su pohranjene. Klijent je obaviješten e-poštom.' : (spremljenoStatus[1] === false ? 'Izmjene su pohranjene, ali klijentu nije poslana e-pošta.' : 'Nema promjena.'))} alertType={spremljenoStatus[1] === true ? 'success' : (spremljenoStatus[1] === false ? 'danger' : 'primary')} onClose={() => {setSpremljenoStatus([])}} />}
             <div className="mb-4">
                 <div className="bg-white p-4 rounded-4 shadow-lg" style={{ maxWidth: '1600px' }}>
                     <form onSubmit={handleFilter}>
@@ -118,7 +103,7 @@ function Raspored() {
                                     <input type="date" className="form-control border-0 bg-transparent shadow-none"
                                         value={dateTo}
                                         min={dateFrom}
-                                        max={format(addDays(new Date(dateFrom), 30), 'yyyy-MM-dd')}
+                                        max={dateFrom ? format(addDays(new Date(dateFrom), 30), 'yyyy-MM-dd') : undefined}
                                         onChange={(e) => setDateTo(e.target.value)}
                                     />
                                 </div>
@@ -219,13 +204,12 @@ function Raspored() {
                 </div>
             </div>}
         </div>
-        {showReservation && <DetaljiRezervacije rezervacija={showReservation} otvoren={showReservation} onZatvori={() => setShowReservation(false)} samoPregled={loggedUser.uloga === 'admin' ? false : true} onUredi={() => {setEditReservation(showReservation); setShowReservation(false);}} onOtkazi={() => {setOtkazivanje(showReservation); setShowReservation(false);}} />} 
-        {editReservation && <UrediRezervaciju show={editReservation} onClose={() => setEditReservation(false)} rezervacija={editReservation} onSpremljeno={(status) => {setSpremljenoStatus(status); setEditReservation(false); setOsvjezi((n) => n + 1);}} />}
-        {otkazivanje && (
-            <OtkazRezervacije
-                rezervacija={otkazivanje}
-                onZavrseno={() => setOsvjezi((n) => n + 1)}
-                onZatvori={() => setOtkazivanje(false)}
+        {showReservation && (
+            <DetaljiRezervacije
+                rezervacija={showReservation}
+                otvoren={showReservation}
+                onZatvori={() => setShowReservation(false)}
+                samoPregled
             />
         )}
         <PublicFooter/>
