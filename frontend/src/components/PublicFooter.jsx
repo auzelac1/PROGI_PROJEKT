@@ -8,7 +8,7 @@ function PublicFooter() {
                 <img src="../boat-blue.svg" alt="" className='mx-md-4 me-4' width="15%"/>
                 <div className='pt-1'>
                   <h3 className="fw-bold mb-0">Natalia Charter</h3>
-                  <p>Sva prava pridržana &copy; 2026.</p>
+                  <p>Sva prava pridržana &copy; 2027.</p>
                 </div>
               </div>
               <div className="col-md-4 mt-4 mt-md-0">

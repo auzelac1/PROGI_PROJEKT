@@ -8,7 +8,7 @@ function Footer() {
                 <div className="row">
                     <div className="col-md-4">
                         <h3 className="fw-bold">Natalia Charter</h3>
-                        <p>Sva prava pridržana &copy; 2026.</p>
+                        <p>Sva prava pridržana &copy; 2027.</p>
                     </div>
                     <div className="col-md-4">
                         <p className="fw-bold text-uppercase">Kontakt</p>
