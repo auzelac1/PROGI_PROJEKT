@@ -22,6 +22,11 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
   - *Provjera:* otvoriti admina pa klijenta, oba bez telefona, i spremiti bez promjena; klijent ostaje `klijent`.
 - [ ] 🔴 **Novo plovilo prolazi s neispravnom godinom ili vremenom** (`pages/NovoPlovilo.jsx:68-73`). Uz provjeru raspona sati i godine dodati `valid = false`. U retku 65 poruka treba glasiti „**prije** vremena povratka”.
 - [ ] 🟡 **Povratak na novi model ne radi** (`pages/NovoPlovilo.jsx:93`). Izbornik vraća tekst `"-1"`, a uspoređuje se s brojem `-1`, pa spremanje ne uspije nakon odabira postojećeg modela i povratka na novi.
+- [ ] 🟡 **Prikazati poruku kad model već postoji** (`pages/NovoPlovilo.jsx:128`, `catch` u `handleAddBoat`). Stranica za svaku grešku piše „Dogodila se greška prilikom dodavanja plovila.” Nakon Nikolinina ispravka backend za postojeći model vraća `409` s porukom u `detail`, pa je treba prikazati:
+  ```jsx
+  setErrorMsg(error.status === 409 ? error.data.detail : "Dogodila se greška prilikom dodavanja plovila.");
+  ```
+  - *Provjera (nakon Nikolinina ispravka):* dodati novi model „Bavaria”, „Cruiser 46”; mora pisati da model već postoji.
 - [ ] 🟡 **Prekid mreže odjavljuje korisnika** (`contexts/ProfileContext.jsx:44-48`). Token brisati samo kad backend vrati `401`, a ne pri svakoj grešci.
 - [ ] 🟡 **Istek prijave nakon 60 minuta.** Kad bilo koji zahtjev vrati `401`, obrisati token i uputiti korisnika na prijavu s porukom da je prijava istekla. Sada se vide samo općenite greške.
 
@@ -50,8 +55,8 @@ Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad 
 
 ## Backend: Nikolina Žderić
 
-- [ ] 🟡 **Isti model dvaput vraća grešku 500** (`repositories/fleet.py:602`). Baza ne dopušta isti par proizvođač i model, a ta se greška ne hvata. Uhvatiti `UniqueViolation` i vratiti `409` s porukom da model već postoji.
-- [ ] 🔴 **Ne otkazivati najam koji traje** (`repositories/fleet.py:66`, `pogodjene_rezervacije`). Za nedostupnost i deaktivaciju vraćati samo rezervacije s `datum_preuzimanja > current_date` (isti uvjet kao `editable`).
+- [x] 🟡 **Isti model dvaput vraća grešku 500** (`repositories/fleet.py:602`). Baza ne dopušta isti par proizvođač i model, a ta se greška ne hvata. Uhvatiti `UniqueViolation` i vratiti `409` s porukom da model već postoji.
+- [x] 🔴 **Ne otkazivati najam koji traje** (`repositories/fleet.py:66`, `pogodjene_rezervacije`). Za nedostupnost i deaktivaciju vraćati samo rezervacije s `datum_preuzimanja > current_date` (isti uvjet kao `editable`).
   - **Pazi:** istu funkciju koristi i promjena luke (`fleet.py:504`). Prema O-13 luka se ne smije promijeniti dok najam traje, pa ondje mora ostati sadašnji uvjet `datum_povratka >= current_date`. Zato uvjet ne mijenjati za sve pozive, nego ga odvojiti, npr. parametrom.
   - *Provjera:* na plovilu s najmom koji traje i jednim budućim deaktivacija nudi otkaz samo budućeg, a promjena luke se i dalje odbija.
 ## Testovi i DevOps: Tonko Bunčuga

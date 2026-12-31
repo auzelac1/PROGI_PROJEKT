@@ -259,5 +259,7 @@ def create_boat_endpoint(
     result = fleet.create_boat_admin(parsed.model_dump(), photo_contents=photo_contents)
     if result.get("error") == "los_zahtjev":
         raise HTTPException(status_code=400, detail=result["detail"])
+    if result.get("error") == "model_postoji":
+        raise HTTPException(status_code=409, detail=result["detail"])
 
     return result["boat"]

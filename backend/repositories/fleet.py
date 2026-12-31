@@ -63,8 +63,9 @@ def get_boat_busy_dates(id_boat, date_from, date_to, exclude_reservation = None)
             order by od
         """, params).fetchall()
         
-def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
-    params = {"id": id_brod, "od": od, "do": do, "hold_duration": HOLD_DURATION}
+def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None, ukljuci_najam_u_tijeku=False):
+    params = {"id": id_brod, "od": od, "do": do, "hold_duration": HOLD_DURATION,
+              "ukljuci_najam_u_tijeku": ukljuci_najam_u_tijeku}
     upit = """
         select r.id_rezervacije, r.id_brod, k.ime, k.prezime, k.email, k.telefon,
             r.datum_preuzimanja, r.datum_povratka, r.status, b.naziv
@@ -73,6 +74,7 @@ def pogodjene_rezervacije(id_brod, od=None, do=None, conn=None):
         join brod b on b.id_brod = r.id_brod
         where r.id_brod = %(id)s
             and r.datum_povratka >= current_date
+            and (%(ukljuci_najam_u_tijeku)s or r.datum_preuzimanja > current_date)
             and (r.status = 'potvrdena'
                 or (r.status = 'u tijeku'
                     and r.vrijeme_nastanak > now() - %(hold_duration)s))
@@ -501,7 +503,7 @@ def update_boat_admin(id_brod: int, updates: dict):
             and updates["id_luka"] != trenutno["id_luka"]
         )
         if mijenja_luku:
-            pogodjene = pogodjene_rezervacije(id_brod, conn=conn)
+            pogodjene = pogodjene_rezervacije(id_brod, conn=conn, ukljuci_najam_u_tijeku=True)
             if pogodjene:
                 return {"error": "sukob", "reservations": pogodjene}
 
@@ -603,6 +605,7 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
                 """
                 insert into model (kategorija, tip, proizvodjac, model, kapacitet, broj_kabina, broj_lezajeva)
                 values (%s, %s, %s, %s, %s, %s, %s)
+                on conflict (proizvodjac, model) do nothing
                 returning id_model
                 """,
                 (
@@ -615,6 +618,12 @@ def create_boat_admin(data: dict, photo_contents: list[bytes] | None = None):
                     new_model.get("broj_lezajeva", 0)
                 ),
             ).fetchone()
+            
+            if model_row is None:
+                return {
+                    "error": "model_postoji",
+                    "detail": "Model tog proizvođača i naziva već postoji. Odaberite ga s popisa.",
+                }
             id_model = model_row["id_model"]
 
             vec_usluge = set()
