@@ -1,0 +1,79 @@
+# TODO: Ispravci grešaka prije predaje
+
+Greške pronađene pregledom cijele aplikacije na `main`, commit `9744583`. Kad nešto riješite, označite kvačicom `[x]`. Ranije dogovoreni zadaci ostaju u postojećim TODO datotekama; ovdje su samo oni koji se tiču ispravaka i predaje.
+
+**Prioritet:** 🔴 riješiti prvo, 🟡 riješiti prije predaje, ⚪ ako ostane vremena.
+
+| Područje | Tko |
+| :--- | :--- |
+| Frontend | Ian, Ana Bartulović, Luka |
+| Backend | Antonija, Nikolina |
+| Testovi i DevOps | Tonko |
+| Baza | Ana Uzelac |
+
+## Odluke
+
+- **Najam koji traje se ne otkazuje.** Najam traje od dana preuzimanja do dana povratka, uključujući oba dana. Nedostupnost i deaktivacija otkazuju samo rezervacije kojima preuzimanje počinje najranije sutra. Najam koji traje ostaje potvrđen, a klijent ne dobiva mail o otkazu.
+- **Raspored je samo za čitanje, i za administratora** (F-5.1). Uređivanje i otkazivanje ostaju na stranici „Sve rezervacije” (`/reservations`).
+
+## Frontend: Ian Vrbaslija
+
+- [ ] 🔴 **Korisniku se može spremiti tuđa uloga** (`components/EditUserModal.jsx:19-22`). `useEffect` ovisi samo o `activeUser.telefon`. Ako se otvori admin bez telefona pa klijent bez telefona, prozor prikazuje „klijent”, a šalje `admin`. Popravak: ovisnost o cijelom `activeUser`.
+  - *Provjera:* otvoriti admina pa klijenta, oba bez telefona, i spremiti bez promjena; klijent ostaje `klijent`.
+- [ ] 🔴 **Novo plovilo prolazi s neispravnom godinom ili vremenom** (`pages/NovoPlovilo.jsx:68-73`). Uz provjeru raspona sati i godine dodati `valid = false`. U retku 65 poruka treba glasiti „**prije** vremena povratka”.
+- [ ] 🟡 **Povratak na novi model ne radi** (`pages/NovoPlovilo.jsx:93`). Izbornik vraća tekst `"-1"`, a uspoređuje se s brojem `-1`, pa spremanje ne uspije nakon odabira postojećeg modela i povratka na novi.
+- [ ] 🟡 **Prekid mreže odjavljuje korisnika** (`contexts/ProfileContext.jsx:44-48`). Token brisati samo kad backend vrati `401`, a ne pri svakoj grešci.
+- [ ] 🟡 **Istek prijave nakon 60 minuta.** Kad bilo koji zahtjev vrati `401`, obrisati token i uputiti korisnika na prijavu s porukom da je prijava istekla. Sada se vide samo općenite greške.
+
+## Frontend: Ana Bartulović
+
+- [ ] 🔴 **Raspored se sruši kad se obriše „Datum od”** (`pages/Raspored.jsx:121`). `format(addDays(new Date(""), 30))` baca grešku i stranica ostane prazna. Računati `max` samo kad datum postoji.
+- [ ] 🔴 **Uređivanje rezervacije uvijek javlja općenitu grešku** (`components/UrediRezervaciju.jsx:77-92`). Čita se `e.response.status` i `e.response.data`, a servis šalje `e.status` i `e.data`.
+  - *Provjera:* pomaknuti rezervaciju na zauzet termin; mora pisati „Termin je zauzet.”
+- [ ] 🔴 **Maknuti uređivanje i otkazivanje iz rasporeda** (`pages/Raspored.jsx:222-231`). `DetaljiRezervacije` uvijek otvarati sa `samoPregled` i bez `onUredi` i `onOtkazi`. Izbaciti `UrediRezervaciju`, `OtkazRezervacije` te stanja i uvoze koji nakon toga ostanu nekorišteni (`editReservation`, `otkazivanje`, `spremljenoStatus`, `osvjezi`, `loggedUser`). Time nestaje i greška da se nakon izmjene gubi filtar luke.
+  - *Provjera:* kao administrator otvoriti buduću rezervaciju iz rasporeda; nema gumba „Uredi” i „Otkaži”. Na `/reservations` gumbi i dalje rade.
+- [ ] ⚪ Obrisati nekorišteni `privremeno/Stranice.jsx`.
+
+## Frontend: Luka Martinić
+
+- [ ] 🟡 **Obrisana cijena usluge postaje 0 €** (`components/ModelStavkeEditor.jsx:72`). `Number('')` daje 0, pa se usluga može spremiti kao besplatna. Prazno polje ostaviti praznim i ne dopustiti spremanje dok se cijena ne upiše.
+- [ ] 🟡 **Ograničenje fotografija** (`components/PhotoEditor.jsx:8` i `:70`). Ukupno je dopušteno 5 MiB, a backend prima najviše 4 MiB. Promijeniti i vrijednost i poruku na 4 MiB.
+- [ ] 🟡 **Mobitel i tablet:** proći glavne stranice na 375 px i 768 px (upute u `TODO.md`, „Responzivnost”).
+
+## Backend: Antonija Gudelj
+
+- [ ] 🟡 **Pretraga rezervacija ne nalazi puno ime** (`repositories/admin_reservations.py:174-177`). „Ana Horvat” ne vraća ništa jer se ime i prezime traže odvojeno. Dodati uvjet nad spojenim imenom i prezimenom, a paziti da ime ili prezime smiju biti `null`.
+- [ ] 🟡 **Mail o otkazu** (`email_service.py:165-177`). Ime, naziv plovila i razlog provući kroz `escape` (već je uvezen), a datume ispisati kao `02.01.2027.` umjesto `2027-01-02`.
+- [ ] 🟡 **Krive poruke o veličini fotografija.** Stvarna ograničenja su 3 MiB po slici i 4 MiB ukupno:
+  - `storage_service.py:18` piše 4 MiB, treba **3 MiB**
+  - `routers/boats.py:255` i `routers/boat_photos.py:20` pišu 5 MiB, treba **4 MiB**
+
+## Backend: Nikolina Žderić
+
+- [ ] 🟡 **Isti model dvaput vraća grešku 500** (`repositories/fleet.py:602`). Baza ne dopušta isti par proizvođač i model, a ta se greška ne hvata. Uhvatiti `UniqueViolation` i vratiti `409` s porukom da model već postoji.
+- [ ] 🔴 **Ne otkazivati najam koji traje** (`repositories/fleet.py:66`, `pogodjene_rezervacije`). Za nedostupnost i deaktivaciju vraćati samo rezervacije s `datum_preuzimanja > current_date` (isti uvjet kao `editable`).
+  - **Pazi:** istu funkciju koristi i promjena luke (`fleet.py:504`). Prema O-13 luka se ne smije promijeniti dok najam traje, pa ondje mora ostati sadašnji uvjet `datum_povratka >= current_date`. Zato uvjet ne mijenjati za sve pozive, nego ga odvojiti, npr. parametrom.
+  - *Provjera:* na plovilu s najmom koji traje i jednim budućim deaktivacija nudi otkaz samo budućeg, a promjena luke se i dalje odbija.
+## Testovi i DevOps: Tonko Bunčuga
+
+- [ ] 🔴 **Testna prijava lozinkom:** provjeriti je li na Vercelu isključena. NF-03 kaže da aplikacija nema svoj obrazac za lozinku.
+- [ ] 🟡 **Frontend u GitHub Actions** (`.github/workflows/tests.yml`). Dodati posao koji u mapi `frontend` pokreće `npm ci`, `npm run build` i `npm run test:statistics`. Sada se provjerava samo backend.
+- [ ] 🟡 **Testovi za ispravke:** najam koji traje (ne otkazuje se, ali sprječava promjenu luke), pretraga po punom imenu, dvostruki model (`409`), HTML znakovi u razlogu otkaza. Pisati nakon što Antonija i Nikolina završe.
+- [ ] 🟡 **Uskladiti dokumentaciju s odlukom o najmu koji traje:** F-7.1 u `docs/2-Analiza-zahtjeva.md`, UC-005 (tok 5a) u `docs/3-Obrasci-uporabe.md`, opis pogođenih rezervacija u `TODO_upravljanje_flotom.md` i redak za Dupin u `backend_instructions_test_reservations.md` (deaktivacija više ne vraća `409`).
+- [ ] 🟡 **Backend testovi za statistiku:** sada ih nema.
+- [ ] 🟡 **Test istodobnih rezervacija** (NF-T-02) sa stvarnom bazom.
+- [ ] 🟡 **Ručna provjera cijele aplikacije** sa svim ulogama, nakon ispravaka, i upis stvarnih rezultata u dokumentaciju.
+
+## Baza: Ana Uzelac
+
+- [ ] 🟡 **Testni podaci za rezervacije i raspored** (`005`, popis u `TODO_upravljanje_rezervacijama_preuzimanja.md`). Tonko ih treba za ručnu provjeru.
+- [ ] 🟡 **Testni podaci za statistiku** (dopuna `005` ili zaseban `006`, popis u `TODO_statistika_izvoz_voditelj.md`).
+
+## Redoslijed
+
+1. Svi 🔴 zadaci.
+2. Ostali ispravci u kodu; paralelno Ana Uzelac priprema testne podatke.
+3. Tonko piše testove za ispravke i ručno provjerava aplikaciju.
+4. Čišćenje razvojne baze, nakon što su provjere gotove.
+
+Tko lokalno dobije grešku da nedostaju `date-fns`, `exceljs`, `recharts` ili `react-date-range`, treba pokrenuti `npm install` u mapi `frontend`.
