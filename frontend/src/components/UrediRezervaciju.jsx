@@ -70,26 +70,19 @@ export default function UrediRezervaciju({ show, onClose, rezervacija, onSpremlj
         alterReservation(novaRezervacija).then((response) => {
             onSpremljeno([response[0], response[1]]);
         }).catch((e) => {
+            const errorMessages = {
+                unavailable: 'Termin je zauzet.',
+                capacity_exceeded: 'Premašen je kapacitet plovila.',
+                invalid_service: 'Odabrana usluga nije dostupna.',
+                not_editable: 'Rezervaciju nije moguće urediti.',
+                not_found: 'Rezervacija nije pronađena.'
+            };
             const detail = e?.data?.detail;
-            if (e?.status === 400 && typeof detail === 'string') {
-                //Do ovdje nikad ne bi trebalo doći jer se
-                //već obavlja provjera ispravnosti podataka
-                //prije poziva backenda.
-                setError(detail);
-            } else {
-              const errorMessages = {
-                  unavailable: 'Termin je zauzet.',
-                  capacity_exceeded: 'Premašen je kapacitet plovila.',
-                  invalid_service: 'Odabrana usluga nije dostupna.',
-                  not_editable: 'Rezervaciju nije moguće urediti.',
-                  not_found: 'Rezervacija nije pronađena.'
-              };
-
-              setError(
-                  errorMessages[detail] ||
-                  'Dogodila se pogreška prilikom izmjene rezervacije.'
-              );
-          }
+            // poznati kod -> prijevod; ostale poruke iz rute (400) prikazuju se izravno
+            setError(
+                errorMessages[detail] ||
+                (e?.status === 400 && typeof detail === 'string' ? detail : 'Dogodila se pogreška prilikom izmjene rezervacije.')
+            );
         }).finally(() => {setSaving(false);});
     }
 
