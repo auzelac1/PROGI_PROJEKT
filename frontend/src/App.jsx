@@ -24,6 +24,7 @@ import { UsersProvider } from './contexts/UsersContext';
 import NovoPlovilo from './pages/NovoPlovilo';
 import Raspored from './pages/Raspored';
 import AdminRezervacije from './pages/AdminRezervacije';
+import Statistika from './pages/Statistika';
 
 function App() {
   const { loggedUser, loadingProfile } = useProfileContext();
@@ -66,6 +67,9 @@ function App() {
         </Route>
         <Route element={<ProtectedRoute allowedRoles={['admin', 'djelatnik']} user={user} />}>
           <Route path='/schedule' element={<Raspored />} />
+        </Route>
+        <Route element={<ProtectedRoute allowedRoles={['voditelj']} user={user} />}>
+          <Route path='/statistics' element={<Statistika />} />
         </Route>
       </Routes>
     </BrowserRouter>
